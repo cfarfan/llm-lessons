@@ -224,3 +224,107 @@ window.LESSONS.push({
     { title: 'FineWeb', url: 'https://huggingface.co/spaces/HuggingFaceFW/blogpost-fineweb-v1' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'scaling-laws',
+  step: 5,
+  title: 'Bigger, more data, more compute',
+  summary: 'Loss falls predictably with size, data and compute: the lab plans a 7B run from small ones, and learns why Llama 2 used 2 trillion tokens, not 140 billion.',
+  nodes: [
+    { id: 'small', label: 'Small runs', sub: '1,000× cheaper', kind: 'infra', icon: 'flask', x: 130, y: 100, w: 190 },
+    { id: 'law', label: 'Scaling law', sub: 'loss vs compute', kind: 'metric', icon: 'trend', x: 470, y: 100, w: 200 },
+    { id: 'big', label: 'Big run', sub: 'loss predicted', kind: 'model', icon: 'brain', x: 810, y: 100, w: 200 },
+    { id: 'n', label: 'Parameters N', sub: '7 billion', kind: 'model', icon: 'layers', x: 130, y: 300, w: 190, appear: 1 },
+    { id: 'd', label: 'Tokens D', sub: '? tokens', kind: 'data', icon: 'database', x: 130, y: 450, w: 190, appear: 1 },
+    { id: 'c', label: 'Compute', sub: '6 × N × D FLOPs', kind: 'infra', icon: 'gpu', x: 470, y: 375, w: 200, appear: 1 },
+    { id: 'rule', label: 'Chinchilla rule', sub: '~20 tokens per parameter', kind: 'note', x: 810, y: 375, w: 220, appear: 2 },
+  ],
+  edges: [
+    { id: 's-l', from: 'small', to: 'law', label: 'fit a line' },
+    { id: 'l-b', from: 'law', to: 'big', label: 'predict' },
+    { id: 'n-c', from: 'n', to: 'c', appear: 1 },
+    { id: 'd-c', from: 'd', to: 'c', appear: 1 },
+    { id: 'c-b', from: 'c', to: 'big', label: 'budget', appear: 1 },
+  ],
+  steps: [
+    {
+      title: 'Small runs predict the big one',
+      text: [
+        'Before spending millions, the lab trains a ladder of small models and plots their final loss against the compute used. The points fall on a smooth curve.',
+        'That curve is a <b>scaling law</b>: extend it, and you know the big run\'s loss before it starts.',
+      ],
+      focus: ['small', 'law', 'big', 's-l', 'l-b'],
+      flows: [{ edge: 's-l', label: 'losses', count: 3 }, { edge: 'l-b', label: 'forecast', tone: 'good', delay: 1.2 }],
+      states: { law: 'good' },
+      metrics: [{ label: 'Small runs cost', value: '1,000× less', tone: 'good' }],
+    },
+    {
+      title: 'Three knobs, one budget',
+      text: [
+        'Training costs about 6 FLOPs per parameter per token: <b>compute</b> ≈ 6 × N × D. A 7B model on 2 trillion tokens needs 6 × 7×10⁹ × 2×10¹² = 8.4×10²² operations.',
+        'More parameters or more tokens both lower the loss, and both cost compute.',
+      ],
+      focus: ['n', 'd', 'c', 'n-c', 'd-c', 'c-b', 'big'],
+      flows: [{ edge: 'n-c', label: '7 B' }, { edge: 'd-c', label: '2 T', delay: 0.4 }, { edge: 'c-b', label: '8.4×10²² FLOPs', delay: 1.4 }],
+      subs: { d: '2 trillion' },
+      metrics: [{ label: 'N', value: '7 billion', tone: 'info' }, { label: 'D', value: '2 trillion', tone: 'info' }, { label: 'Compute', value: '8.4×10²² FLOPs', tone: 'warn' }],
+    },
+    {
+      title: 'The compute-optimal balance',
+      text: [
+        'For a fixed budget, DeepMind\'s Chinchilla study found the lowest loss at about 20 training tokens per parameter. That balance is called <b>compute-optimal</b>.',
+        'For 7 billion parameters: 7B × 20 = 140 billion tokens.',
+      ],
+      focus: ['n', 'd', 'rule'],
+      subs: { d: '140 B, optimal' },
+      states: { rule: 'good', d: 'good' },
+      callout: { node: 'rule', text: '7 B × 20 = 140 B tokens', below: true },
+      metrics: [{ label: 'Tokens / parameter', value: '20', tone: 'good' }, { label: 'Optimal D', value: '140 B', tone: 'good' }],
+    },
+    {
+      title: 'Llama 2 trained 14× past it, on purpose',
+      text: [
+        'Llama 2 7B saw 2 trillion tokens, about 14× the 140 billion "optimum" (≈ 286 per parameter). Training costs more, but the result is a better model at the same small size.',
+        'A small model is cheap to run for millions of users: <b>inference cost</b> matters more than training cost.',
+      ],
+      focus: ['d', 'c', 'big', 'd-c', 'c-b'],
+      flows: [{ edge: 'd-c', label: '2 T', tone: 'info' }, { edge: 'c-b', label: 'better 7B', tone: 'good', delay: 1.0 }],
+      subs: { d: '2 T, 14× more', big: 'Llama 2 7B' },
+      states: { big: 'good', d: 'warn' },
+      metrics: [{ label: 'Optimal', value: '140 B', tone: 'info' }, { label: 'Llama 2', value: '2 T', tone: 'warn' }, { label: 'Ratio', value: '≈ 14×', tone: 'warn' }],
+    },
+    {
+      title: 'Smooth, but each step costs 10× more',
+      text: [
+        'The curve is a power law: every 10× more compute cuts the loss by about the same fraction, so each gain is smaller than the last and costs 10× more. That is <b>diminishing returns</b>, and why frontier runs take thousands of GPUs for weeks.',
+      ],
+      focus: ['small', 'law', 'big', 'c', 's-l', 'l-b', 'c-b'],
+      flows: [{ edge: 'c-b', label: '10× compute', tone: 'warn' }, { edge: 'l-b', label: 'smaller gain', tone: 'info', delay: 1.0 }],
+      subs: { law: 'power law' },
+      states: { law: 'good' },
+      takeaway: 'Loss is predictable from N, D and compute, so labs plan big runs from small ones.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Using the ~20 tokens per parameter rule, about how many tokens is compute-optimal for a 70B model?',
+      options: ['140 billion', '1.4 trillion', '14 trillion', '70 billion'],
+      answer: 1,
+      why: '70 billion × 20 = 1.4 trillion tokens. (Chinchilla itself was 70B trained on 1.4 trillion.)',
+    },
+    {
+      q: 'Why would a lab train a 7B model on 2 trillion tokens, far past the 140 billion that is compute-optimal?',
+      options: [
+        'Because the rule does not apply to small models',
+        'To get a better model at a size that stays cheap to serve',
+        'Because more tokens make training cheaper',
+      ],
+      answer: 1,
+      why: 'Compute-optimal minimizes training cost only. If millions will use the model, extra training on a small model pays back in cheaper inference.',
+    },
+  ],
+  readMore: [
+    { title: 'OLMo 2', url: 'https://allenai.org/olmo' },
+    { title: 'Parallel training', url: 'https://www.andrew.cmu.edu/course/11-667/lectures/W10L2%20Scaling%20Up%20Parallel%20Training.pdf' },
+  ],
+});
