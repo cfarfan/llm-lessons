@@ -230,7 +230,7 @@ window.LESSONS.push({
     { id: 'r3', label: 'of', sub: 'guesses " France"', kind: 'data', icon: 'token', x: 200, y: 285, w: 240 },
     { id: 'r4', label: 'France', sub: 'guesses " is"', kind: 'data', icon: 'token', x: 200, y: 390, w: 240 },
     { id: 'r5', label: 'is', sub: 'guesses " Paris"', kind: 'data', icon: 'token', x: 200, y: 490, w: 240 },
-    { id: 'legend', label: 'Columns: The · capital · of · France · is', sub: '■ may look · □ blocked', kind: 'note', x: 700, y: 90, w: 300, appear: 2 },
+    { id: 'legend', label: 'Columns: The · capital · of · France · is', sub: '■ may look · □ blocked', kind: 'note', x: 700, y: 90, w: 300, appear: 1 },
     { id: 'rule', label: 'The mask', sub: 'later token\'s score → −∞, so softmax gives it weight 0', kind: 'note', x: 700, y: 330, w: 300, appear: 2 },
   ],
   edges: [
@@ -252,7 +252,7 @@ window.LESSONS.push({
         'If "capital" may attend to every token, it can look at the next token " of" and copy it. Training loss drops to almost 0, and the model learns nothing it can use.',
         'Seeing the answer during training is a <b>leak</b>. When writing text for real, the next word does not exist yet.',
       ],
-      focus: ['r2', 'r3', 'peek'],
+      focus: ['r2', 'r3', 'peek', 'legend'],
       flows: [{ edge: 'peek', label: '" of"', tone: 'bad' }],
       subs: { r1: '■ ■ ■ ■ ■', r2: '■ ■ ■ ■ ■', r3: '■ ■ ■ ■ ■', r4: '■ ■ ■ ■ ■', r5: '■ ■ ■ ■ ■' },
       states: { r2: 'bad' },
@@ -320,7 +320,7 @@ window.LESSONS.push({
   nodes: [
     { id: 'h1', label: 'Head 1', sub: 'the word just before', kind: 'model', icon: 'eye', x: 150, y: 95, w: 200, appear: 1 },
     { id: 'h2', label: 'Head 2', sub: 'what is being asked', kind: 'model', icon: 'eye', x: 400, y: 95, w: 200, appear: 2 },
-    { id: 'h3', label: 'Head 3', sub: 'whose capital?', kind: 'model', icon: 'eye', x: 650, y: 95, w: 200, appear: 3 },
+    { id: 'h3', label: 'Head 3', sub: 'France → capital', kind: 'model', icon: 'eye', x: 650, y: 95, w: 200, appear: 3 },
     { id: 'cat', label: '"is", combined', sub: '32 × 128 = 4,096', kind: 'data', icon: 'merge', x: 840, y: 255, w: 190, appear: 4 },
     { id: 't1', label: 'The', kind: 'data', icon: 'token', x: 95, y: 470, w: 140 },
     { id: 't2', label: 'capital', kind: 'data', icon: 'token', x: 280, y: 470, w: 140 },
@@ -341,7 +341,7 @@ window.LESSONS.push({
       title: 'One question is not enough',
       text: [
         'To predict what comes after "is", the model needs several facts at once: the word just before, what is being asked, which country.',
-        'So the 4,096 numbers are split into 32 <b>heads</b> of 128. Each head has its own query, key and value matrices and asks its own question.',
+        'So attention runs as 32 <b>heads</b>, each projecting the 4,096 numbers down to 128 with its own query, key and value matrices.',
       ],
       focus: ['t1', 't2', 't3', 't4', 't5'],
       states: { t5: 'pulse' },
@@ -370,7 +370,7 @@ window.LESSONS.push({
     {
       title: 'Head 3, and 29 more, at the same time',
       text: [
-        'Head 3 links "France" back to "capital": capital of France. All 32 heads run <b>in parallel</b>, each on its own 128 numbers.',
+        'At " France", head 3 links back to "capital": capital of France. All 32 heads run in parallel, <b>each on its own</b> 128 numbers.',
         'These three are simplified; real heads are messier and many do several jobs.',
       ],
       focus: ['h1', 'h2', 'h3', 't2', 't4', 't5', 'a1', 'a2', 'a3'],
