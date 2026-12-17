@@ -57,12 +57,12 @@ window.LESSONS.push({
     {
       title: 'A rare word splits into pieces',
       text: [
-        'Ana types <em>unbelievably</em>. It is not in the vocabulary as one piece, so it is cut into known parts, for example un · believ · ably: 3 tokens.',
+        'Ana types <em>counterintuitively</em>. It is not in GPT-2\'s vocabulary as one piece, so it is cut into known parts: counter · intuitive · ly, 3 tokens.',
         'Pieces smaller than words are <b>subwords</b>. Any text can be spelled with them, down to single bytes, so no word is ever unknown.',
       ],
       focus: ['ana', 'tok', 'pieces', 'a-t', 't-p'],
-      flows: [{ edge: 'a-t', label: 'unbelievably' }, { edge: 't-p', label: '3 tokens', tone: 'warn', delay: 0.9 }],
-      subs: { ana: '"unbelievably"', pieces: 'un · believ · ably' },
+      flows: [{ edge: 'a-t', label: 'counterintuitively' }, { edge: 't-p', label: '3 tokens', tone: 'warn', delay: 0.9 }],
+      subs: { ana: '"counterintuitively"', pieces: 'counter · intuitive · ly' },
       states: { pieces: 'warn' },
       metrics: [{ label: 'Words', value: '1', tone: 'info' }, { label: 'Tokens', value: '3', tone: 'warn' }],
     },
