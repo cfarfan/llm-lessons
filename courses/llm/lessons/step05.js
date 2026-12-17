@@ -328,3 +328,110 @@ window.LESSONS.push({
     { title: 'Parallel training', url: 'https://www.andrew.cmu.edu/course/11-667/lectures/W10L2%20Scaling%20Up%20Parallel%20Training.pdf' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'training-across-gpus',
+  step: 5,
+  title: 'Splitting training across GPUs',
+  summary: 'Training the 7B model needs 112 GB and 8.4×10²² operations: too big and too slow for one GPU, so the lab splits the matrices, the layers and the data across 1,024 GPUs.',
+  nodes: [
+    { id: 'batch', label: 'Training data', sub: '2 trillion tokens', kind: 'data', icon: 'database', x: 120, y: 265, w: 190 },
+    { id: 'one', label: 'One H100', sub: '80 GB memory', kind: 'infra', icon: 'gpu', x: 460, y: 265, w: 210, hide: 1 },
+    { id: 's1', label: 'Server 1', sub: '8 GPUs share each matrix', kind: 'infra', icon: 'gpu', x: 460, y: 70, w: 230, appear: 1 },
+    { id: 's2', label: 'Server 2', sub: 'layers 9–16', kind: 'infra', icon: 'gpu', x: 460, y: 200, w: 230, appear: 2 },
+    { id: 's3', label: 'Server 3', sub: 'layers 17–24', kind: 'infra', icon: 'gpu', x: 460, y: 330, w: 230, appear: 2 },
+    { id: 's4', label: 'Server 4', sub: 'layers 25–32', kind: 'infra', icon: 'gpu', x: 460, y: 460, w: 230, appear: 2 },
+    { id: 'copies', label: 'Copies 2–32', sub: 'same model, other data', kind: 'infra', icon: 'server', x: 815, y: 150, w: 210, appear: 3 },
+    { id: 'ar', label: 'Average gradients', sub: 'all-reduce', kind: 'service', icon: 'merge', x: 815, y: 400, w: 210, appear: 3 },
+  ],
+  edges: [
+    { id: 'b-o', from: 'batch', to: 'one', hide: 1 },
+    { id: 'b-1', from: 'batch', to: 's1', appear: 1 },
+    { id: '1-2', from: 's1', to: 's2', appear: 2 },
+    { id: '2-3', from: 's2', to: 's3', appear: 2 },
+    { id: '3-4', from: 's3', to: 's4', appear: 2 },
+    { id: '4-a', from: 's4', to: 'ar', label: 'gradients', appear: 3 },
+    { id: 'c-a', from: 'copies', to: 'ar', label: 'gradients', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'One GPU: too small, too slow',
+      text: [
+        'Training needs about 16 bytes per parameter (weights, gradients, optimizer state): 7B × 16 = 112 GB. One H100 has 80 GB, so the model <b>does not fit</b>.',
+        'And 8.4×10²² operations at an assumed 400 trillion per second would take one GPU about 6.7 years.',
+      ],
+      focus: ['batch', 'one', 'b-o'],
+      flows: [{ edge: 'b-o', label: '112 GB', tone: 'bad' }],
+      states: { one: 'bad' },
+      metrics: [{ label: 'Needed', value: '112 GB', tone: 'bad' }, { label: 'H100', value: '80 GB', tone: 'info' }, { label: 'One GPU', value: '≈ 6.7 years', tone: 'bad' }],
+    },
+    {
+      title: 'Split each matrix: tensor parallel',
+      text: [
+        '<b>Tensor parallelism</b> cuts every weight matrix into 8 slices, one per GPU in a server. Each GPU computes its slice and they swap results at every layer.',
+        'That needs very fast links, so it stays inside one server. Memory per GPU: 112 ÷ 8 = 14 GB.',
+      ],
+      focus: ['batch', 's1', 'b-1'],
+      flows: [{ edge: 'b-1', label: 'batch' }],
+      subs: { s1: '8 GPUs · 14 GB each' },
+      states: { s1: 'good' },
+      metrics: [{ label: 'GPUs', value: '8', tone: 'info' }, { label: 'Per GPU', value: '14 GB', tone: 'good' }],
+    },
+    {
+      title: 'Split the layers: pipeline parallel',
+      text: [
+        '<b>Pipeline parallelism</b> gives 8 of the 32 layers to each of 4 servers. A batch is cut into micro-batches that move down the line like an assembly line, so all 4 stay busy.',
+        'Each GPU now holds 112 ÷ 32 = 3.5 GB of state, leaving room for activations.',
+      ],
+      focus: ['s1', 's2', 's3', 's4', '1-2', '2-3', '3-4'],
+      flows: [
+        { edge: '1-2', label: 'micro-batch 1' },
+        { edge: '2-3', label: 'micro-batch 1', delay: 0.8 },
+        { edge: '1-2', label: 'micro-batch 2', tone: 'info', delay: 0.8 },
+        { edge: '3-4', label: 'micro-batch 1', delay: 1.6 },
+      ],
+      subs: { s1: 'layers 1–8' },
+      metrics: [{ label: 'GPUs', value: '4 × 8 = 32', tone: 'info' }, { label: 'Per GPU', value: '3.5 GB', tone: 'good' }],
+    },
+    {
+      title: 'Copy it all: data parallel',
+      text: [
+        '<b>Data parallelism</b> runs 32 copies of that 32-GPU setup, each on different data. After each step they average their gradients (an all-reduce), so every copy makes the same update.',
+      ],
+      focus: ['s4', 'copies', 'ar', '4-a', 'c-a'],
+      flows: [{ edge: '4-a', label: 'gradients' }, { edge: 'c-a', label: 'gradients', delay: 0.3 }],
+      states: { ar: 'good' },
+      metrics: [{ label: 'Copies', value: '32', tone: 'info' }, { label: 'Same update', value: 'all copies', tone: 'good' }],
+    },
+    {
+      title: '1,024 GPUs: days instead of years',
+      text: [
+        'Together that is <b>3D parallelism</b>: 8 × 4 × 32 = 1,024 GPUs. With ideal scaling, 6.7 years ÷ 1,024 ≈ 2.4 days.',
+        'Real runs lose time to communication and failed GPUs. Frontier models use thousands of GPUs for weeks.',
+      ],
+      focus: ['batch', 's1', 's2', 's3', 's4', 'copies', 'ar', 'b-1', '4-a', 'c-a'],
+      flows: [{ edge: 'b-1', label: 'batch' }, { edge: '4-a', label: 'gradients', delay: 0.8 }, { edge: 'c-a', label: 'gradients', delay: 1.0 }],
+      states: { s1: 'good', s2: 'good', s3: 'good', s4: 'good', copies: 'good' },
+      metrics: [{ label: 'GPUs', value: '1,024', tone: 'info' }, { label: 'Ideal time', value: '≈ 2.4 days', tone: 'good' }],
+      takeaway: 'Split the matrices inside a server, the layers across servers, and the data across copies.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Which kind of parallelism needs the fastest links, and is therefore kept inside one server?',
+      options: ['Data parallelism', 'Tensor parallelism', 'Pipeline parallelism'],
+      answer: 1,
+      why: 'Tensor-parallel GPUs swap partial results inside every layer, many times per step; data-parallel copies only exchange gradients once per step.',
+    },
+    {
+      q: 'In data parallelism, what do the copies exchange after each training step?',
+      options: ['Their training data', 'Their gradients, which are averaged', 'Nothing: each copy trains its own model'],
+      answer: 1,
+      why: 'Averaging the gradients (all-reduce) gives every copy the same update, so they stay one identical model trained on more data.',
+    },
+  ],
+  readMore: [
+    { title: 'Parallel training', url: 'https://www.andrew.cmu.edu/course/11-667/lectures/W10L2%20Scaling%20Up%20Parallel%20Training.pdf' },
+    { title: 'OLMo 2', url: 'https://allenai.org/olmo' },
+  ],
+});
