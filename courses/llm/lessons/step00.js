@@ -107,3 +107,111 @@ window.LESSONS.push({
     { title: 'Visual intro to Transformers', url: 'https://www.youtube.com/watch?v=wjZofJX0v4M' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'what-a-model-is',
+  step: 0,
+  title: 'A model is just numbers',
+  summary: 'A 7B model is a 14 GB file of 7 billion numbers. The same code with random numbers babbles; with trained numbers it says " Paris".',
+  nodes: [
+    { id: 'w', label: 'Weights file', sub: '7,000,000,000 numbers', kind: 'data', icon: 'file', x: 450, y: 440, w: 220 },
+    { id: 'code', label: 'Model code', sub: 'a few hundred lines', kind: 'service', icon: 'code', x: 450, y: 250, w: 220, appear: 2 },
+    { id: 'ana', label: 'Ana', sub: '"The capital of France is"', kind: 'user', icon: 'user', x: 140, y: 250, w: 200, appear: 2 },
+    { id: 'out', label: 'Output', sub: 'next token', kind: 'metric', icon: 'answer', x: 800, y: 250, w: 200, appear: 2 },
+    { id: 'lab', label: 'The lab', sub: 'thousands of GPUs', kind: 'infra', icon: 'gpu', x: 800, y: 440, w: 200, appear: 4 },
+  ],
+  edges: [
+    { id: 'a-c', from: 'ana', to: 'code', label: 'prompt', appear: 2 },
+    { id: 'w-c', from: 'w', to: 'code', label: 'loads', appear: 2 },
+    { id: 'c-o', from: 'code', to: 'out', label: 'token', appear: 2 },
+    { id: 'l-w', from: 'lab', to: 'w', label: 'nudges', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'Download a model, get a file',
+      text: [
+        'Download a "7B" model and you get one big file. Inside are 7 billion numbers called <b>weights</b> (or parameters).',
+        'No words, no facts, no rules written by anyone. Just numbers.',
+      ],
+      focus: ['w'],
+      states: { w: 'pulse' },
+      metrics: [{ label: 'Weights', value: '7 billion', tone: 'info' }],
+    },
+    {
+      title: 'Each number takes 2 bytes',
+      text: [
+        'Each weight is stored as a 16-bit number: 2 bytes. 7 billion × 2 bytes = 14 GB, which is why model files are so big.',
+        'Think of each weight as one <b>dial</b> on a giant mixing board.',
+      ],
+      focus: ['w'],
+      subs: { w: '7 billion dials · 14 GB' },
+      callout: { node: 'w', text: '0.0132, -0.4107, 0.2290, …' },
+      metrics: [{ label: 'Bytes each', value: '2', tone: 'info' }, { label: 'File size', value: '14 GB', tone: 'info' }],
+    },
+    {
+      title: 'Small code turns the dials into answers',
+      text: [
+        'The <b>model code</b> is short: a few hundred lines that multiply and add the prompt\'s numbers with the weights.',
+        'It is the same for every model of this shape. The code says how to compute; the weights decide what comes out.',
+      ],
+      focus: ['ana', 'code', 'w', 'out', 'a-c', 'w-c', 'c-o'],
+      flows: [{ edge: 'w-c', label: '14 GB' }, { edge: 'a-c', label: 'prompt', delay: 0.4 }, { edge: 'c-o', label: 'token', delay: 1.2 }],
+      metrics: [{ label: 'Code', value: '~ 300 lines', tone: 'info' }, { label: 'Weights', value: '14 GB', tone: 'info' }],
+    },
+    {
+      title: 'Random dials: gibberish',
+      text: [
+        'Set all 7 billion dials to random values and run the same code. Ana gets nonsense back.',
+        'This is where every model starts: <b>random initialization</b>. The code is fine; the numbers mean nothing yet.',
+      ],
+      focus: ['ana', 'code', 'w', 'out', 'a-c', 'w-c', 'c-o'],
+      flows: [{ edge: 'a-c', label: 'prompt' }, { edge: 'c-o', label: 'zq', tone: 'bad', delay: 0.9 }],
+      subs: { w: 'random values' },
+      states: { out: 'bad', w: 'warn' },
+      callout: { node: 'out', text: '"…is zq lamp ownership 77"', below: true },
+      metrics: [{ label: 'p(" Paris")', value: '≈ 1 in 32,000', tone: 'bad' }],
+    },
+    {
+      title: 'Training only changes the numbers',
+      text: [
+        'The lab shows the model trillions of tokens of text. After each batch, every dial is nudged a tiny bit toward better guesses.',
+        'That is <b>training</b>. It never writes code or rules; it only changes the 7 billion numbers.',
+      ],
+      focus: ['lab', 'w', 'l-w'],
+      flows: [{ edge: 'l-w', label: 'nudge', count: 3 }],
+      states: { lab: 'pulse' },
+      subs: { w: 'trained on 2 trillion tokens' },
+      metrics: [{ label: 'Training text', value: '2 trillion tokens', tone: 'info' }, { label: 'Compute', value: 'GPUs × weeks', tone: 'warn' }],
+    },
+    {
+      title: 'Trained dials: Paris',
+      text: [
+        'Same code, same prompt, new numbers. Now the output is " Paris" with probability 0.92.',
+        'So a <b>model</b> is code plus weights, and the weights are where everything it learned lives. Swap the file and you swap the model.',
+      ],
+      focus: ['ana', 'code', 'w', 'out', 'a-c', 'w-c', 'c-o'],
+      flows: [{ edge: 'w-c', label: '14 GB' }, { edge: 'a-c', label: 'prompt', delay: 0.4 }, { edge: 'c-o', label: ' Paris', tone: 'good', delay: 1.2 }],
+      states: { out: 'good', w: 'good' },
+      subs: { out: '" Paris" (0.92)' },
+      metrics: [{ label: 'p(" Paris")', value: '0.92', tone: 'good' }],
+      takeaway: 'Same code, different numbers, different model. Training only changes the numbers.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Two companies release 7B models that use the exact same model code. Why can they behave completely differently?',
+      options: ['One of them must have changed the code secretly', 'Their weights differ, because they were trained on different data', 'One file is 14 GB and the other is 7 GB', 'They use different tokenizers, so they are the same model'],
+      answer: 1,
+      why: 'Behavior lives in the weights. Same architecture with different training data gives different numbers, and so a different model.',
+    },
+    {
+      q: 'A 13-billion-parameter model is stored with 2 bytes per weight. About how big is the file?',
+      options: ['13 GB', '26 GB', '6.5 GB', '2 GB'],
+      answer: 1,
+      why: '13 billion weights × 2 bytes = 26 billion bytes ≈ 26 GB. Parameters × bytes per parameter gives the size.',
+    },
+  ],
+  readMore: [
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+  ],
+});
