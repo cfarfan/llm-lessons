@@ -96,3 +96,15 @@ FR_I18N.courseUi["pl"] = {   // Polski
   "land.steps.lede": "Idź po kolei: każdy krok opiera się na poprzednim. Każda lekcja zajmuje około czterech minut.",
   "land.credit": "Listy lektur pochodzą z {roadmap} autorstwa Maxime Labonne (Apache-2.0). Wprowadzenia do kroków, lekcje i diagramy są autorskie.",
 };
+
+FR_I18N.courseUi["tr"] = {   // Türkçe
+  "site.title": "{site} · LLM'ler Nasıl Çalışır, Animasyonlu Dersler",
+  "brand.sub": "LLM'ler, animasyonlu",
+  "roadmap.name": "LLM Course",
+  "land.kicker": "LLM'ler nasıl çalışır · {n} animasyonlu ders",
+  "land.title": "Bir dil modelinin düşünmesini izle, her seferinde bir token",
+  "land.lede": "Sinir ağları, token'lar, attention, transformer, pre-training, fine-tuning, RLHF ve DPO, akıl yürütme, evaluation, quantization ve modellerin neden hata yaptığı: prompt'undan bir sonraki token'a kadar her sayının hareketini gör. {steps} adım, {n} hareketli diyagram ve her dersten sonra kısa bir kontrol.",
+  "land.steps.title": "{n} adım, tek bir nörondan bir sohbet modeline",
+  "land.steps.lede": "Sırayla git: her adım bir öncekinin üzerine kurulur. Her ders yaklaşık dört dakika sürer.",
+  "land.credit": "Okuma listeleri Maxime Labonne'un {roadmap} kaynağından geliyor (Apache-2.0). Adım girişleri, dersler ve diyagramlar özgündür.",
+};
