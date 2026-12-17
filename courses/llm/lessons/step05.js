@@ -10,7 +10,7 @@ window.LESSONS.push({
     { id: 'lang', label: 'Language', sub: 'keep English', kind: 'service', icon: 'filter', x: 600, y: 100, w: 170, appear: 1 },
     { id: 'qual', label: 'Quality', sub: 'rules + classifier', kind: 'service', icon: 'gauge', x: 845, y: 100, w: 170, appear: 2 },
     { id: 'dedup', label: 'Dedup', sub: 'near-copies out', kind: 'service', icon: 'merge', x: 845, y: 430, w: 170, appear: 3 },
-    { id: 'pii', label: 'Personal data', sub: 'emails, phones', kind: 'service', icon: 'mask', x: 600, y: 430, w: 170, appear: 4 },
+    { id: 'pii', label: 'Personal data', sub: 'emails, IPs', kind: 'service', icon: 'mask', x: 600, y: 430, w: 170, appear: 4 },
     { id: 'tok', label: 'Tokenize', sub: 'text → ids', kind: 'service', icon: 'token', x: 355, y: 430, w: 170, appear: 5 },
     { id: 'out', label: 'Training set', sub: '15 pages left', kind: 'data', icon: 'database', x: 110, y: 430, w: 170, appear: 5 },
     { id: 'bin', label: 'Thrown away', sub: '0 pages', kind: 'metric', icon: 'cross', x: 480, y: 265, w: 190, appear: 1 },
@@ -52,7 +52,7 @@ window.LESSONS.push({
       title: 'Drop the junk',
       text: [
         'Rules and a <b>quality classifier</b> remove spam, word lists, broken text and pages that are mostly boilerplate. 25 more pages go.',
-        'This step decides more of the model\'s quality than any other.',
+        'FineWeb found this step among the biggest levers on model quality.',
       ],
       focus: ['lang', 'qual', 'bin', 'l-q', 'q-b'],
       flows: [{ edge: 'l-q', label: '55' }, { edge: 'q-b', label: '25 junk', tone: 'bad', delay: 1.0 }],
@@ -74,7 +74,7 @@ window.LESSONS.push({
     {
       title: 'Mask personal data',
       text: [
-        'Pages can contain email addresses, phone numbers and IP addresses. These <b>PII</b> (personally identifiable information) are replaced with placeholders, so the model cannot learn and repeat them.',
+        'Pages can contain email and IP addresses. These <b>PII</b> (personally identifiable information) are replaced with placeholders, so the model cannot learn and repeat them.',
       ],
       focus: ['dedup', 'pii', 'd-p'],
       flows: [{ edge: 'd-p', label: '15' }],
@@ -172,8 +172,8 @@ window.LESSONS.push({
     {
       title: 'Later: 0.92, and a small loss',
       text: [
-        'After many such steps on many texts, the model gives " Paris" 0.92. Now the loss is −ln 0.92 ≈ 0.08.',
-        'The loss only reaches 0 if the model is <b>certain and right</b>, so it keeps pushing toward the true token.',
+        'After many such <b>training steps</b> on many texts, the model gives " Paris" 0.92. Now the loss is −ln 0.92 ≈ 0.08.',
+        'The loss only reaches 0 if the model is certain and right, so it keeps pushing toward the true token.',
       ],
       focus: ['model', 'pred', 'loss', 'm-p', 'p-l'],
       flows: [{ edge: 'm-p', label: '" Paris" 0.92', tone: 'good' }, { edge: 'p-l', label: 'p = 0.92', tone: 'good', delay: 1.0 }],
@@ -231,7 +231,7 @@ window.LESSONS.push({
   title: 'Bigger, more data, more compute',
   summary: 'Loss falls predictably with size, data and compute: the lab plans a 7B run from small ones, and learns why Llama 2 used 2 trillion tokens, not 140 billion.',
   nodes: [
-    { id: 'small', label: 'Small runs', sub: '1,000× cheaper', kind: 'infra', icon: 'flask', x: 130, y: 100, w: 190 },
+    { id: 'small', label: 'Small runs', sub: 'much cheaper', kind: 'infra', icon: 'flask', x: 130, y: 100, w: 190 },
     { id: 'law', label: 'Scaling law', sub: 'loss vs compute', kind: 'metric', icon: 'trend', x: 470, y: 100, w: 200 },
     { id: 'big', label: 'Big run', sub: 'loss predicted', kind: 'model', icon: 'brain', x: 810, y: 100, w: 200 },
     { id: 'n', label: 'Parameters N', sub: '7 billion', kind: 'model', icon: 'layers', x: 130, y: 300, w: 190, appear: 1 },
@@ -256,7 +256,7 @@ window.LESSONS.push({
       focus: ['small', 'law', 'big', 's-l', 'l-b'],
       flows: [{ edge: 's-l', label: 'losses', count: 3 }, { edge: 'l-b', label: 'forecast', tone: 'good', delay: 1.2 }],
       states: { law: 'good' },
-      metrics: [{ label: 'Small runs cost', value: '1,000× less', tone: 'good' }],
+      metrics: [{ label: 'Small runs cost', value: 'much less', tone: 'good' }],
     },
     {
       title: 'Three knobs, one budget',
@@ -358,7 +358,7 @@ window.LESSONS.push({
       title: 'One GPU: too small, too slow',
       text: [
         'Training needs about 16 bytes per parameter (weights, gradients, optimizer state): 7B × 16 = 112 GB. One H100 has 80 GB, so the model <b>does not fit</b>.',
-        'And 8.4×10²² operations at an assumed 400 trillion per second would take one GPU about 6.7 years.',
+        'And 8.4×10²² operations at an assumed 400 trillion per second (about 40% of the H100\'s ~1,000 trillion peak) would take one GPU about 6.7 years.',
       ],
       focus: ['batch', 'one', 'b-o'],
       flows: [{ edge: 'b-o', label: '112 GB', tone: 'bad' }],
