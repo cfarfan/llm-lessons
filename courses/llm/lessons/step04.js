@@ -236,3 +236,117 @@ window.LESSONS.push({
     { title: 'Let\'s build GPT: from scratch, in code', url: 'https://www.youtube.com/watch?v=kCc8FmEb1nY' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'layer-norm',
+  step: 4,
+  title: 'Keeping numbers in range',
+  summary: 'Small growth compounds over 32 layers until 16-bit numbers overflow; a normalization before each sublayer rescales every vector to size 1.',
+  nodes: [
+    { id: 'vin', label: 'Stream vector', sub: 'size 1', kind: 'data', icon: 'vectors', x: 140, y: 270, w: 220 },
+    { id: 'stack', label: '32 layers', sub: 'no norm: each ×3', kind: 'model', icon: 'layers', x: 470, y: 110, w: 220 },
+    { id: 'boom', label: 'Size at the top', sub: 'layer 11: 177,147', kind: 'metric', icon: 'gauge', x: 800, y: 110, w: 220, appear: 1 },
+    { id: 'norm', label: 'RMSNorm', sub: 'divide by the size', kind: 'service', icon: 'scale', x: 470, y: 420, w: 220, appear: 3 },
+    { id: 'sub', label: 'Attention or MLP', sub: 'input of size 1', kind: 'model', icon: 'eye', x: 800, y: 420, w: 220, appear: 3 },
+  ],
+  edges: [
+    { id: 'v-s', from: 'vin', to: 'stack', label: 'no norm' },
+    { id: 's-b', from: 'stack', to: 'boom', appear: 1 },
+    { id: 'v-n', from: 'vin', to: 'norm', appear: 3 },
+    { id: 'n-u', from: 'norm', to: 'sub', label: 'size 1', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'Each layer can change the scale',
+      text: [
+        'Measure a vector by its <b>size</b>: the root mean square (RMS) of its numbers. A token\'s vector enters the stack with size 1.',
+        'Now suppose every layer happens to make it 3 times bigger. Small, but it compounds.',
+      ],
+      focus: ['vin', 'stack', 'v-s'],
+      flows: [{ edge: 'v-s', label: 'size 1' }],
+      metrics: [{ label: 'Start size', value: '1', tone: 'info' }, { label: 'Per layer', value: '×3', tone: 'warn' }],
+    },
+    {
+      title: 'Growth that compounds explodes',
+      text: [
+        'After 10 layers the size is 3¹⁰ = 59,049. After 11 it is 177,147, past 65,504, the largest number 16-bit floats can hold.',
+        'The values become infinity and training breaks. This is an <b>exploding</b> activation.',
+      ],
+      focus: ['stack', 'boom', 's-b'],
+      flows: [{ edge: 's-b', label: '177,147', tone: 'bad' }],
+      states: { boom: 'bad' },
+      metrics: [{ label: 'Layer 11', value: '177,147', tone: 'bad' }, { label: '16-bit max', value: '65,504', tone: 'info' }],
+    },
+    {
+      title: '...and shrinking fades to nothing',
+      text: [
+        'The opposite is just as bad. If each layer halves the size, after 32 layers it is 0.5³² ≈ 0.0000000002.',
+        'The signal <b>vanishes</b> into rounding noise, and the top of the stack sees almost nothing.',
+      ],
+      focus: ['stack', 'boom', 's-b'],
+      flows: [{ edge: 's-b', label: '≈ 0', tone: 'warn' }],
+      subs: { stack: 'no norm: each ×0.5', boom: 'layer 32: 0.0000000002' },
+      states: { boom: 'warn' },
+      metrics: [{ label: 'Per layer', value: '×0.5', tone: 'warn' }, { label: 'Layer 32', value: '2 × 10⁻¹⁰', tone: 'bad' }],
+    },
+    {
+      title: 'Normalize before each sublayer',
+      text: [
+        'The fix: before attention or the MLP reads the stream, <b>normalize</b> a copy. Llama uses RMSNorm: divide every number by the vector\'s RMS.',
+        'Toy vector [6, 12, −12, 0]: RMS = √((36 + 144 + 144 + 0) / 4) = 9.',
+      ],
+      focus: ['vin', 'norm', 'sub', 'v-n', 'n-u'],
+      flows: [{ edge: 'v-n', label: 'RMS 9' }, { edge: 'n-u', label: 'RMS 1', tone: 'good', delay: 1.0 }],
+      subs: { vin: '[6, 12, −12, 0], RMS 9' },
+      states: { sub: 'good' },
+      callout: { node: 'norm', text: '÷ 9 → [0.67, 1.33, −1.33, 0]', below: true },
+    },
+    {
+      title: 'Any size in, size 1 out',
+      text: [
+        'A vector 3 times smaller, [2, 4, −4, 0] with RMS 3, comes out exactly the same: [0.67, 1.33, −1.33, 0]. The direction survives; the scale is gone.',
+        'Then each of the 4,096 numbers is multiplied by a learned <b>gain</b>, so the model can still choose its own scale.',
+      ],
+      focus: ['vin', 'norm', 'sub', 'v-n', 'n-u'],
+      flows: [{ edge: 'v-n', label: 'RMS 3', tone: 'info' }, { edge: 'n-u', label: 'RMS 1', tone: 'good', delay: 1.0 }],
+      subs: { vin: '[2, 4, −4, 0], RMS 3', norm: '÷ RMS, then × gain' },
+      states: { sub: 'good' },
+      metrics: [{ label: 'Gains per norm', value: '4,096', tone: 'info' }],
+    },
+    {
+      title: '65 small norms keep 32 layers steady',
+      text: [
+        'In Llama-2-7B a norm sits before every attention and every MLP, plus one at the top: 32 × 2 + 1 = 65. This <b>pre-norm</b> layout is what modern LLMs use.',
+        'Together they hold only 65 × 4,096 = 266,240 weights, a rounding error next to 7 billion.',
+      ],
+      focus: ['norm', 'sub', 'stack', 'boom', 'n-u', 's-b'],
+      states: { norm: 'good', sub: 'good', stack: 'good', boom: 'good' },
+      subs: { norm: '65 norms in the model', stack: 'with norms: steady', boom: 'in range at layer 32' },
+      labels: { 'v-s': 'with norms' },
+      metrics: [{ label: 'Norms', value: '65', tone: 'good' }, { label: 'Their weights', value: '266,240', tone: 'info' }],
+      takeaway: 'Rescale before every sublayer, and 32 layers can neither explode nor fade.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'RMSNorm (gain 1) receives [3, 6, −6, 0]. What does it output?',
+      options: ['[3, 6, −6, 0]', '[0.67, 1.33, −1.33, 0]', '[0.5, 1, −1, 0]', '[0.33, 0.67, −0.67, 0]'],
+      answer: 1,
+      why: 'RMS = √((9 + 36 + 36 + 0) / 4) = √20.25 = 4.5, and each number ÷ 4.5 gives the same direction at size 1.',
+    },
+    {
+      q: 'Your 48-layer model\'s loss turns into NaN after a few hundred steps in 16-bit. What is the likeliest culprit?',
+      options: [
+        'The vocabulary is too small',
+        'Activations growing layer after layer until they overflow, e.g. a missing or misplaced normalization',
+        'The causal mask lets tokens see the future',
+      ],
+      answer: 1,
+      why: 'Growth compounds over depth; past 65,504 a 16-bit value becomes infinity and then NaN. Normalization before each sublayer prevents it.',
+    },
+  ],
+  readMore: [
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+    { title: 'Let\'s build GPT: from scratch, in code', url: 'https://www.youtube.com/watch?v=kCc8FmEb1nY' },
+  ],
+});
