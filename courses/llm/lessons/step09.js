@@ -102,3 +102,132 @@ window.LESSONS.push({
     { title: 'Scaling test-time compute', url: 'https://huggingface.co/spaces/HuggingFaceH4/blogpost-scaling-test-time-compute' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'test-time-compute',
+  step: 9,
+  title: 'Spend more at answer time',
+  summary: 'The same model gets more thinking tokens or more tries: a hard problem climbs from 20% to 78% right, an easy one stays where it was, and the bill grows.',
+  nodes: [
+    { id: 'easy', label: 'Easy question', sub: 'capital of France?', kind: 'user', tag: 'Ana asks', icon: 'question', x: 130, y: 110, w: 200 },
+    { id: 'hard', label: 'Hard question', sub: 'olympiad geometry', kind: 'user', tag: 'Ana asks', icon: 'question', x: 130, y: 430, w: 200 },
+    { id: 'model', label: 'Same model', sub: 'thinks 0 tokens', kind: 'model', icon: 'brain', x: 420, y: 270, w: 200 },
+    { id: 'vote', label: 'Majority vote', sub: 'most common answer', kind: 'service', icon: 'vote', x: 640, y: 460, w: 180, appear: 3 },
+    { id: 'eacc', label: 'Easy: right', sub: '95% of the time', kind: 'metric', icon: 'gauge', x: 830, y: 110, w: 190 },
+    { id: 'hacc', label: 'Hard: right', sub: '20% of the time', kind: 'metric', icon: 'gauge', x: 840, y: 270, w: 170 },
+    { id: 'rule', label: 'Spend where it pays', sub: 'easy: answer now · hard: think', kind: 'note', x: 480, y: 90, w: 220, appear: 4 },
+  ],
+  edges: [
+    { id: 'e-m', from: 'easy', to: 'model' },
+    { id: 'h-m', from: 'hard', to: 'model' },
+    { id: 'm-e', from: 'model', to: 'eacc', label: 'answer' },
+    { id: 'm-h', from: 'model', to: 'hacc', label: 'answer', hide: 3 },
+    { id: 'm-v', from: 'model', to: 'vote', appear: 3 },
+    { id: 'v-h', from: 'vote', to: 'hacc', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'Two questions, no thinking',
+      text: [
+        'Ana asks one model two questions and lets it answer at once. On the easy one it is right 95% of the time; on a hard geometry problem, 20%.',
+        'How many tokens it may think first is its <b>thinking budget</b>. Here it is zero. (All curve numbers in this lesson are illustrative.)',
+      ],
+      focus: ['easy', 'hard', 'model', 'eacc', 'hacc', 'e-m', 'h-m', 'm-e', 'm-h'],
+      flows: [
+        { edge: 'e-m', label: 'easy' },
+        { edge: 'h-m', label: 'hard', delay: 0.3 },
+        { edge: 'm-e', label: 'Paris', tone: 'good', delay: 1.4 },
+        { edge: 'm-h', label: 'guess', tone: 'bad', delay: 1.7 },
+      ],
+      states: { hacc: 'bad', eacc: 'good' },
+      metrics: [{ label: 'Thinking tokens', value: '0', tone: 'info' }, { label: 'Hard right', value: '20%', tone: 'bad' }],
+    },
+    {
+      title: 'Think 1,000 tokens first',
+      text: [
+        'Now each answer may follow 1,000 thinking tokens. The hard question jumps to 45%; the easy one barely moves, 95% to 96%.',
+        'Compute spent while answering, not while training, is called <b>test-time compute</b>.',
+      ],
+      focus: ['model', 'hard', 'hacc', 'h-m', 'm-h'],
+      flows: [
+        { edge: 'h-m', label: 'hard' },
+        { edge: 'm-h', label: '1,000 tokens', tone: 'warn', delay: 1.0 },
+      ],
+      subs: { model: 'thinks 1,000 tokens', eacc: '96% of the time', hacc: '45% of the time' },
+      states: { hacc: 'warn' },
+      metrics: [{ label: 'Thinking tokens', value: '1,000', tone: 'info' }, { label: 'Hard right', value: '45%', tone: 'warn' }, { label: 'Wait', value: '≈ 4 s', tone: 'info' }],
+    },
+    {
+      title: 'Ten times more, smaller gain',
+      text: [
+        'At 10,000 tokens the hard question reaches 70%. Ten times the tokens bought 25 more points, where the first 1,000 bought 25 too.',
+        'That flattening curve is <b>diminishing returns</b>. At 240 tokens/s, Ana now waits about 42 seconds.',
+      ],
+      focus: ['model', 'hard', 'hacc', 'h-m', 'm-h'],
+      flows: [
+        { edge: 'h-m', label: 'hard' },
+        { edge: 'm-h', label: '10,000 tokens', tone: 'good', delay: 1.0 },
+      ],
+      subs: { model: 'thinks 10,000 tokens', hacc: '70% of the time' },
+      states: { hacc: 'good' },
+      metrics: [{ label: 'Thinking tokens', value: '10,000', tone: 'info' }, { label: 'Hard right', value: '70%', tone: 'good' }, { label: 'Wait', value: '≈ 42 s', tone: 'warn' }],
+    },
+    {
+      title: 'Or ask 8 times and vote',
+      text: [
+        'Another way to spend: sample 8 answers and keep the most common one. Wrong answers scatter; right ones tend to agree.',
+        'This <b>majority voting</b> lifts the hard question to 78%, for 8 times the tokens.',
+      ],
+      focus: ['model', 'vote', 'hacc', 'm-v', 'v-h'],
+      flows: [
+        { edge: 'm-v', label: '8 answers', count: 3 },
+        { edge: 'v-h', label: '5 of 8 agree', tone: 'good', delay: 1.4 },
+      ],
+      subs: { hacc: '78% of the time' },
+      states: { hacc: 'good', vote: 'pulse' },
+      metrics: [{ label: 'Samples', value: '8', tone: 'info' }, { label: 'Hard right', value: '78%', tone: 'good' }, { label: 'Tokens', value: '8 ×', tone: 'warn' }],
+    },
+    {
+      title: 'Spend it where it pays',
+      text: [
+        'Thinking 10,000 tokens about the capital of France still gives 96%, at a far higher cost.',
+        'So reasoning models use an <b>adaptive budget</b>: answer easy questions at once and think long only on hard ones. Many APIs let you set the effort.',
+      ],
+      focus: ['easy', 'model', 'eacc', 'rule', 'm-e', 'e-m'],
+      flows: [
+        { edge: 'e-m', label: 'easy' },
+        { edge: 'm-e', label: 'Paris, now', tone: 'good', delay: 1.0 },
+      ],
+      subs: { model: 'budget per question', eacc: '95%, no thinking' },
+      states: { eacc: 'good', hacc: 'good' },
+      metrics: [{ label: 'Easy, 0 tokens', value: '95%', tone: 'good' }, { label: 'Easy, 10,000', value: '96%', tone: 'warn' }],
+      takeaway: 'More thinking helps hard problems, costs time and money, and does nothing for easy ones.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A support bot answers "What are your opening hours?" with the reasoning effort set to maximum. What changes?',
+      options: [
+        'Answers get much more accurate',
+        'Little accuracy gain, but slower and more expensive replies',
+        'The model learns the hours better for next time',
+        'Nothing: thinking tokens are free',
+      ],
+      answer: 1,
+      why: 'Test-time compute pays off on hard problems. An easy lookup is already right, so extra thinking only adds latency and token cost.',
+    },
+    {
+      q: 'Why does picking the most common of 8 sampled answers beat taking one sample on a hard math problem?',
+      options: [
+        'The 8 samples are averaged into one better number',
+        'Wrong answers tend to differ from each other, while right ones tend to agree',
+        'Sampling 8 times retrains the model',
+      ],
+      answer: 1,
+      why: 'Errors scatter across many wrong answers; correct reasoning paths converge on the same result, so the vote favors it.',
+    },
+  ],
+  readMore: [
+    { title: 'Scaling test-time compute', url: 'https://huggingface.co/spaces/HuggingFaceH4/blogpost-scaling-test-time-compute' },
+  ],
+});
