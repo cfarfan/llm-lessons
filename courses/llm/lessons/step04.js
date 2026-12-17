@@ -8,7 +8,7 @@ window.LESSONS.push({
     { id: 'blk', label: 'one block (repeated ×32)', x: 290, y: 20, w: 330, h: 500 },
   ],
   nodes: [
-    { id: 'tok', label: '" France"', sub: 'token id 4881', kind: 'data', icon: 'token', x: 135, y: 270, w: 180 },
+    { id: 'tok', label: '" France"', sub: 'GPT-2 id 4881', kind: 'data', icon: 'token', x: 135, y: 270, w: 180 },
     { id: 'stream', label: 'Residual stream', sub: '4,096 numbers', kind: 'data', icon: 'vectors', x: 455, y: 270, w: 200 },
     { id: 'attn', label: 'Attention', sub: 'looks at earlier tokens', kind: 'model', icon: 'eye', x: 455, y: 90, w: 210, appear: 1 },
     { id: 'mlp', label: 'MLP', sub: 'per-token network', kind: 'model', icon: 'brain', x: 455, y: 455, w: 210, appear: 3 },
@@ -27,7 +27,7 @@ window.LESSONS.push({
     {
       title: 'One vector per token',
       text: [
-        'Ana typed "The capital of France is". The token " France" (id 4881) becomes a vector of 4,096 numbers.',
+        'Ana typed "The capital of France is". The token " France" (GPT-2 id 4881) becomes a vector of 4,096 numbers.',
         'That vector is the token\'s <b>residual stream</b>: one running copy that travels up all 32 blocks of the model.',
       ],
       focus: ['tok', 'stream', 't-s'],
@@ -128,7 +128,7 @@ window.LESSONS.push({
     { id: 'up', label: 'Detectors', sub: '4,096 → 11,008', kind: 'model', icon: 'search', x: 470, y: 100, w: 220, appear: 1 },
     { id: 'down', label: 'Write back', sub: '11,008 → 4,096', kind: 'model', icon: 'edit', x: 470, y: 440, w: 220, appear: 3 },
     { id: 'out', label: 'Stream out', sub: 'same 4,096 numbers', kind: 'data', icon: 'vectors', x: 815, y: 270, w: 210, appear: 3 },
-    { id: 'pred', label: 'Next token', sub: '" Paris" 0.92', kind: 'model', icon: 'sparkles', x: 815, y: 90, w: 210, appear: 5 },
+    { id: 'pred', label: 'Next token', sub: '" Paris" 0.92', kind: 'data', icon: 'sparkles', x: 815, y: 90, w: 210, appear: 5 },
   ],
   edges: [
     { id: 'i-u', from: 'in', to: 'up', label: '4,096', appear: 1 },
@@ -188,7 +188,7 @@ window.LESSONS.push({
     {
       title: 'A giant lookup table',
       text: [
-        'Read it as a <b>key-value memory</b>: each detector is a key (a pattern), its write-back direction is the value. Llama-style blocks have 3 matrices of 4,096 × 11,008 here: 135 million weights each block, 4.3 billion over 32 blocks.',
+        'Read it as a <b>key-value memory</b>: each detector is a key (a pattern), its write-back direction is the value. Llama\'s gated MLP (SwiGLU) has 3 matrices of 4,096 × 11,008: 135 million weights per block, 4.3 billion over 32 blocks.',
         'That is about two-thirds of the whole model.',
       ],
       focus: ['up', 'down', 'u-d'],
@@ -241,12 +241,12 @@ window.LESSONS.push({
   id: 'layer-norm',
   step: 4,
   title: 'Keeping numbers in range',
-  summary: 'Small growth compounds over 32 layers until 16-bit numbers overflow; a normalization before each sublayer rescales every vector to size 1.',
+  summary: 'Small growth compounds over 32 layers until fp16 numbers overflow; a normalization before each sublayer rescales what it reads to size 1.',
   nodes: [
     { id: 'vin', label: 'Stream vector', sub: 'size 1', kind: 'data', icon: 'vectors', x: 140, y: 270, w: 220 },
     { id: 'stack', label: '32 layers', sub: 'no norm: each ×3', kind: 'model', icon: 'layers', x: 470, y: 110, w: 220 },
     { id: 'boom', label: 'Size at the top', sub: 'layer 11: 177,147', kind: 'metric', icon: 'gauge', x: 800, y: 110, w: 220, appear: 1 },
-    { id: 'norm', label: 'RMSNorm', sub: 'divide by the size', kind: 'service', icon: 'scale', x: 470, y: 420, w: 220, appear: 3 },
+    { id: 'norm', label: 'RMSNorm', sub: 'divide by the size', kind: 'model', icon: 'scale', x: 470, y: 420, w: 220, appear: 3 },
     { id: 'sub', label: 'Attention or MLP', sub: 'input of size 1', kind: 'model', icon: 'eye', x: 800, y: 420, w: 220, appear: 3 },
   ],
   edges: [
@@ -269,13 +269,13 @@ window.LESSONS.push({
     {
       title: 'Growth that compounds explodes',
       text: [
-        'After 10 layers the size is 3¹⁰ = 59,049. After 11 it is 177,147, past 65,504, the largest number 16-bit floats can hold.',
+        'After 10 layers the size is 3¹⁰ = 59,049. After 11 it is 177,147, past 65,504, the largest number fp16 (half precision) can hold.',
         'The values become infinity and training breaks. This is an <b>exploding</b> activation.',
       ],
       focus: ['stack', 'boom', 's-b'],
       flows: [{ edge: 's-b', label: '177,147', tone: 'bad' }],
       states: { boom: 'bad' },
-      metrics: [{ label: 'Layer 11', value: '177,147', tone: 'bad' }, { label: '16-bit max', value: '65,504', tone: 'info' }],
+      metrics: [{ label: 'Layer 11', value: '177,147', tone: 'bad' }, { label: 'fp16 max', value: '65,504', tone: 'info' }],
     },
     {
       title: '...and shrinking fades to nothing',
@@ -321,10 +321,10 @@ window.LESSONS.push({
       ],
       focus: ['norm', 'sub', 'stack', 'boom', 'n-u', 's-b'],
       states: { norm: 'good', sub: 'good', stack: 'good', boom: 'good' },
-      subs: { norm: '65 norms in the model', stack: 'with norms: steady', boom: 'in range at layer 32' },
+      subs: { norm: '65 norms in the model', stack: 'every sublayer reads size 1', boom: 'final norm: size 1 at the top' },
       labels: { 'v-s': 'with norms' },
       metrics: [{ label: 'Norms', value: '65', tone: 'good' }, { label: 'Their weights', value: '266,240', tone: 'info' }],
-      takeaway: 'Rescale before every sublayer, and 32 layers can neither explode nor fade.',
+      takeaway: 'Rescale what every sublayer reads, and a 32-layer stack stays trainable.',
     },
   ],
   quiz: [
@@ -335,14 +335,14 @@ window.LESSONS.push({
       why: 'RMS = √((9 + 36 + 36 + 0) / 4) = √20.25 = 4.5, and each number ÷ 4.5 gives the same direction at size 1.',
     },
     {
-      q: 'Your 48-layer model\'s loss turns into NaN after a few hundred steps in 16-bit. What is the likeliest culprit?',
+      q: 'Your 48-layer model\'s loss turns into NaN after a few hundred steps in fp16. What is the likeliest culprit?',
       options: [
         'The vocabulary is too small',
         'Activations growing layer after layer until they overflow, e.g. a missing or misplaced normalization',
         'The causal mask lets tokens see the future',
       ],
       answer: 1,
-      why: 'Growth compounds over depth; past 65,504 a 16-bit value becomes infinity and then NaN. Normalization before each sublayer prevents it.',
+      why: 'Growth compounds over depth; past 65,504 an fp16 value becomes infinity and then NaN. Normalization before each sublayer prevents it.',
     },
   ],
   readMore: [
@@ -360,10 +360,10 @@ window.LESSONS.push({
     { id: 'sa', label: 'Sentence A', sub: '"dog bites man"', kind: 'data', icon: 'letter', x: 140, y: 120, w: 210, hide: 1 },
     { id: 'sb', label: 'Sentence B', sub: '"man bites dog"', kind: 'data', icon: 'letter', x: 140, y: 400, w: 210, hide: 1 },
     { id: 'att', label: 'Attention', sub: 'no positions', kind: 'model', icon: 'eye', x: 480, y: 260, w: 200, hide: 1 },
-    { id: 'same', label: 'Result', sub: 'identical for A and B', kind: 'metric', icon: 'alert', x: 810, y: 260, w: 210, hide: 1 },
+    { id: 'same', label: 'Result', sub: 'same score at any distance', kind: 'metric', icon: 'alert', x: 810, y: 260, w: 210, hide: 1 },
     { id: 'k', label: 'Key', sub: 'position 2', kind: 'data', icon: 'key', x: 120, y: 120, w: 190, appear: 1 },
     { id: 'q', label: 'Query', sub: 'position 7', kind: 'data', icon: 'search', x: 120, y: 400, w: 190, appear: 1 },
-    { id: 'rope', label: 'RoPE', sub: 'turn: position × 10°', kind: 'service', icon: 'clock', x: 480, y: 260, w: 210, appear: 1 },
+    { id: 'rope', label: 'RoPE', sub: 'turn: position × 10°', kind: 'model', icon: 'clock', x: 480, y: 260, w: 210, appear: 1 },
     { id: 'dot', label: 'Dot product', sub: 'the attention score', kind: 'metric', icon: 'sum', x: 825, y: 260, w: 200, appear: 2 },
   ],
   edges: [
@@ -378,8 +378,8 @@ window.LESSONS.push({
     {
       title: 'Attention alone ignores order',
       text: [
-        '"dog bites man" and "man bites dog" contain the same three tokens, so they get the same vectors. Attention only compares vectors, so it gives both sentences the same scores.',
-        'On its own, attention is <b>order-blind</b>: it sees a bag of tokens.',
+        '"dog bites man" and "man bites dog" use the same three token vectors. Without positions, the score between two tokens is the same whether they are 1 or 2 words apart.',
+        'On its own, attention is <b>order-blind</b>: it compares contents, not places.',
       ],
       focus: ['sa', 'sb', 'att', 'same', 'a-t', 'b-t', 't-s'],
       flows: [
@@ -388,7 +388,7 @@ window.LESSONS.push({
         { edge: 't-s', label: 'same', tone: 'bad', delay: 1.4 },
       ],
       states: { same: 'bad' },
-      metrics: [{ label: 'Meaning', value: 'opposite', tone: 'warn' }, { label: 'Scores', value: 'identical', tone: 'bad' }],
+      metrics: [{ label: 'Meaning', value: 'opposite', tone: 'warn' }, { label: 'Scores', value: 'same at any distance', tone: 'bad' }],
     },
     {
       title: 'Turn each vector by its position',
@@ -483,7 +483,7 @@ window.LESSONS.push({
     { id: 'logits', label: 'Logits', sub: '32,000 scores', kind: 'data', icon: 'chart', x: 830, y: 120, w: 190, appear: 1 },
     { id: 'soft', label: 'Softmax', sub: 'probabilities, sum 1', kind: 'service', icon: 'sum', x: 830, y: 400, w: 190, appear: 2 },
     { id: 'pick', label: 'Pick', sub: 'one token', kind: 'service', icon: 'dice', x: 470, y: 400, w: 190, appear: 3 },
-    { id: 'next', label: 'Next token', sub: '" Paris" · id 6342', kind: 'data', icon: 'token', x: 115, y: 400, w: 180, appear: 5 },
+    { id: 'next', label: 'Next token', sub: '" Paris" · GPT-2 id 6342', kind: 'data', icon: 'token', x: 115, y: 400, w: 180, appear: 5 },
   ],
   edges: [
     { id: 'l-u', from: 'last', to: 'unemb', appear: 1 },
@@ -506,12 +506,12 @@ window.LESSONS.push({
     {
       title: 'One score per vocabulary token',
       text: [
-        'The vector is multiplied by the unembedding matrix, 4,096 × 32,000 = 131 million weights. Out comes one score per token in the vocabulary: a <b>logit</b>.',
+        'The vector is normalized once more, then multiplied by the unembedding matrix, 4,096 × 32,000 = 131 million weights. Out comes one score per token in the vocabulary: a <b>logit</b>.',
         'A higher logit means "fits better here". Logits can be any number, even negative.',
       ],
       focus: ['last', 'unemb', 'logits', 'l-u', 'u-g'],
       flows: [{ edge: 'l-u', label: '4,096' }, { edge: 'u-g', label: '32,000 logits', delay: 1.0 }],
-      callout: { node: 'logits', text: '" Paris" 12.0 · " the" 8.6 · " a" 8.2 · " located" 7.5', below: true },
+      callout: { node: 'logits', text: 'toy: " Paris" 12.0 · " the" 8.6 · " a" 8.2 · " located" 7.5', below: true },
       metrics: [{ label: 'Vocabulary', value: '32,000', tone: 'info' }, { label: 'Matrix', value: '131 M weights', tone: 'info' }],
     },
     {
@@ -554,7 +554,7 @@ window.LESSONS.push({
     {
       title: 'Append, and run again',
       text: [
-        '" Paris" (id 6342) is appended. The prompt is now 6 tokens, and the whole stack runs again to pick token 7.',
+        '" Paris" (GPT-2 id 6342) is appended. The prompt is now 6 tokens, and the whole stack runs again to pick token 7.',
         'One token per full pass: that loop is <b>autoregressive</b> generation.',
       ],
       focus: ['pick', 'next', 'last', 'p-n', 'n-l'],
