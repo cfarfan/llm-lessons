@@ -311,3 +311,101 @@ window.LESSONS.push({
     { title: 'Attention? Attention!', url: 'https://lilianweng.github.io/posts/2018-06-24-attention/' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'multi-head',
+  step: 3,
+  title: 'Many heads, many questions',
+  summary: 'The 7B model splits attention into 32 heads of 128 numbers. Three of them look at "The capital of France is" for different reasons, at the same time.',
+  nodes: [
+    { id: 'h1', label: 'Head 1', sub: 'the word just before', kind: 'model', icon: 'eye', x: 150, y: 95, w: 200, appear: 1 },
+    { id: 'h2', label: 'Head 2', sub: 'what is being asked', kind: 'model', icon: 'eye', x: 400, y: 95, w: 200, appear: 2 },
+    { id: 'h3', label: 'Head 3', sub: 'whose capital?', kind: 'model', icon: 'eye', x: 650, y: 95, w: 200, appear: 3 },
+    { id: 'cat', label: '"is", combined', sub: '32 × 128 = 4,096', kind: 'data', icon: 'merge', x: 840, y: 255, w: 190, appear: 4 },
+    { id: 't1', label: 'The', kind: 'data', icon: 'token', x: 95, y: 470, w: 140 },
+    { id: 't2', label: 'capital', kind: 'data', icon: 'token', x: 280, y: 470, w: 140 },
+    { id: 't3', label: 'of', kind: 'data', icon: 'token', x: 465, y: 470, w: 140 },
+    { id: 't4', label: 'France', kind: 'data', icon: 'token', x: 650, y: 470, w: 140 },
+    { id: 't5', label: 'is', kind: 'data', icon: 'token', x: 835, y: 470, w: 140 },
+  ],
+  edges: [
+    { id: 'a1', from: 't5', to: 't4', bend: 60, appear: 1 },
+    { id: 'a2', from: 't5', to: 't2', bend: 170, appear: 2 },
+    { id: 'a3', from: 't4', to: 't2', bend: 105, appear: 3 },
+    { id: 'h1-c', from: 'h1', to: 'cat', dashed: true, appear: 4 },
+    { id: 'h2-c', from: 'h2', to: 'cat', dashed: true, appear: 4 },
+    { id: 'h3-c', from: 'h3', to: 'cat', dashed: true, appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'One question is not enough',
+      text: [
+        'To predict what comes after "is", the model needs several facts at once: the word just before, what is being asked, which country.',
+        'So the 4,096 numbers are split into 32 <b>heads</b> of 128. Each head has its own query, key and value matrices and asks its own question.',
+      ],
+      focus: ['t1', 't2', 't3', 't4', 't5'],
+      states: { t5: 'pulse' },
+      metrics: [{ label: 'Heads', value: '32', tone: 'info' }, { label: 'Each', value: '128 numbers', tone: 'info' }, { label: 'Total', value: '32 × 128 = 4,096', tone: 'info' }],
+    },
+    {
+      title: 'Head 1: the word just before',
+      text: [
+        'Head 1 almost always puts its weight on the previous token. From "is" it looks at "France".',
+        'Heads like this, a <b>previous-token head</b>, show up in nearly every trained model.',
+      ],
+      focus: ['h1', 't5', 't4', 'a1'],
+      flows: [{ edge: 'a1', label: 'France', reverse: true }],
+      states: { h1: 'pulse' },
+    },
+    {
+      title: 'Head 2: what is being asked',
+      text: [
+        'Head 2 from "is" looks back three words to "capital": the thing the answer must be.',
+        'Each head <b>specializes</b> during training: nobody assigns the questions, they emerge because they lower the loss.',
+      ],
+      focus: ['h2', 't5', 't2', 'a2'],
+      flows: [{ edge: 'a2', label: 'capital', reverse: true, tone: 'info' }],
+      states: { h2: 'pulse' },
+    },
+    {
+      title: 'Head 3, and 29 more, at the same time',
+      text: [
+        'Head 3 links "France" back to "capital": capital of France. All 32 heads run <b>in parallel</b>, each on its own 128 numbers.',
+        'These three are simplified; real heads are messier and many do several jobs.',
+      ],
+      focus: ['h1', 'h2', 'h3', 't2', 't4', 't5', 'a1', 'a2', 'a3'],
+      flows: [{ edge: 'a1', label: 'France', reverse: true }, { edge: 'a2', label: 'capital', reverse: true, tone: 'info', delay: 0.3 }, { edge: 'a3', label: 'capital', reverse: true, tone: 'warn', delay: 0.6 }],
+      states: { h3: 'pulse' },
+    },
+    {
+      title: 'Join the answers back together',
+      text: [
+        'Each head returns 128 numbers. Placed side by side, they <b>concatenate</b> back to 32 × 128 = 4,096, and one more learned matrix mixes them.',
+        'Now the vector at "is" carries "a capital, of France, comes next": ready for " Paris".',
+      ],
+      focus: ['h1', 'h2', 'h3', 'cat', 'h1-c', 'h2-c', 'h3-c'],
+      flows: [{ edge: 'h1-c', label: '128' }, { edge: 'h2-c', label: '128', delay: 0.3 }, { edge: 'h3-c', label: '128', delay: 0.6 }],
+      states: { cat: 'good' },
+      metrics: [{ label: 'Heads × size', value: '32 × 128 = 4,096', tone: 'good' }],
+      takeaway: 'Many small heads ask different questions in parallel; their answers are joined into one vector.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A model has a hidden size of 2,048 and 16 heads. How many numbers does each head\'s query have?',
+      options: ['16', '128', '2,048', '32,768'],
+      answer: 1,
+      why: 'The hidden size is split evenly across heads: 2,048 ÷ 16 = 128.',
+    },
+    {
+      q: 'Why use 32 heads of 128 instead of one head of 4,096?',
+      options: ['One big head is too slow to compute', 'One head gives one set of weights per token, so it can only follow one relation at a time; many heads follow many', 'Heads are needed to block future tokens', 'Each head handles one of 32 layers'],
+      answer: 1,
+      why: 'A single softmax can only spread one pattern of attention. Separate heads let a token look at the previous word, the subject and more, all at once.',
+    },
+  ],
+  readMore: [
+    { title: 'Visual intro to Transformers', url: 'https://www.youtube.com/watch?v=wjZofJX0v4M' },
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+  ],
+});
