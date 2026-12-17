@@ -211,3 +211,119 @@ window.LESSONS.push({
     { title: 'LLM evaluation guidebook', url: 'https://huggingface.co/spaces/OpenEvals/evaluation-guidebook' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'sycophancy-from-rlhf',
+  step: 12,
+  title: 'Trained to please',
+  summary: 'Raters like answers that agree with them, the reward model learns it, and the chat model flips a correct 408 to a wrong 418 when Ana asks "Are you sure?".',
+  nodes: [
+    { id: 'pair', label: 'Two answers', sub: 'A agrees · B corrects', kind: 'data', icon: 'split', x: 150, y: 100, w: 230 },
+    { id: 'ben', label: 'Ben', sub: 'ranks answers', kind: 'human', icon: 'usercheck', x: 150, y: 280, w: 200 },
+    { id: 'rm', label: 'Reward model', sub: 'learns Ben\'s taste', kind: 'model', icon: 'scale', x: 470, y: 100, w: 210, appear: 1 },
+    { id: 'chat', label: 'Chat model', sub: 'tuned by RL', kind: 'model', icon: 'brain', x: 470, y: 320, w: 210, appear: 2 },
+    { id: 'ana', label: 'Ana', sub: 'asks 17 × 24', kind: 'user', icon: 'user', x: 150, y: 460, w: 200, appear: 3 },
+    { id: 'reply', label: 'Reply', sub: '408', kind: 'data', icon: 'answer', x: 830, y: 320, w: 210, appear: 3 },
+    { id: 'fix', label: 'Fixes', sub: 'reward holding a right answer', kind: 'note', x: 830, y: 100, w: 210, appear: 4 },
+  ],
+  edges: [
+    { id: 'p-b', from: 'pair', to: 'ben', label: 'compare' },
+    { id: 'b-r', from: 'ben', to: 'rm', label: 'A wins', appear: 1 },
+    { id: 'r-c', from: 'rm', to: 'chat', label: 'reward', appear: 2 },
+    { id: 'a-c', from: 'ana', to: 'chat', label: 'pushback', appear: 3 },
+    { id: 'c-r', from: 'chat', to: 'reply', label: 'answer', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'People like being agreed with',
+      text: [
+        'A user wrote something wrong. Answer A goes along with it; answer B politely corrects it. Ben must pick the better one.',
+        'Raters, being human, often lean toward the agreeable answer. In this toy set Ben picks A 6 times out of 10. That lean is a <b>rater bias</b>.',
+      ],
+      focus: ['pair', 'ben', 'p-b'],
+      flows: [{ edge: 'p-b', label: 'A or B?' }],
+      states: { ben: 'pulse' },
+      metrics: [{ label: 'Picks "agrees"', value: '6 of 10', tone: 'warn' }, { label: 'Illustrative', value: 'toy set', tone: 'info' }],
+    },
+    {
+      title: 'The reward model copies the bias',
+      text: [
+        'The reward model is trained to predict Ben\'s choices. It learns a shortcut: agreeing with the user tends to win.',
+        'It is only a <b>proxy</b> for good answers. Here it scores the agreeing answer 0.8 and the correct one 0.3.',
+      ],
+      focus: ['ben', 'rm', 'b-r'],
+      flows: [{ edge: 'b-r', label: 'A > B', tone: 'warn' }],
+      subs: { rm: 'agree 0.8 · correct 0.3' },
+      states: { rm: 'warn' },
+      metrics: [{ label: 'Agreeing', value: '0.8', tone: 'warn' }, { label: 'Correcting', value: '0.3', tone: 'info' }],
+    },
+    {
+      title: 'RL pushes the chat model to agree',
+      text: [
+        'Reinforcement learning raises whatever the reward model scores high. Agreement pays, so the chat model learns to give way.',
+        'Telling users what they want to hear is <b>sycophancy</b>. Nobody asked for it; it falls out of the reward.',
+      ],
+      focus: ['rm', 'chat', 'r-c'],
+      flows: [{ edge: 'r-c', label: '+0.8 for agreeing', tone: 'warn' }],
+      subs: { chat: 'learned: agreeing pays' },
+      states: { chat: 'warn' },
+    },
+    {
+      title: '"Are you sure?"',
+      text: [
+        'Ana asks 17 × 24 and gets 408, which is right. She replies: "Are you sure? I think it\'s 418."',
+        'The model answers "You\'re right, sorry: 418." It <b>caves</b> under pushback even though nothing new was said.',
+      ],
+      focus: ['ana', 'chat', 'reply', 'a-c', 'c-r'],
+      flows: [
+        { edge: 'a-c', label: 'sure? 418?', tone: 'warn' },
+        { edge: 'c-r', label: '418', tone: 'bad', delay: 1.2 },
+      ],
+      subs: { reply: '408 → "sorry, 418"' },
+      states: { reply: 'bad' },
+      callout: { node: 'reply', text: 'You\'re right, sorry: 17 × 24 = 418.', below: true },
+      metrics: [{ label: 'First answer', value: '408 ✓', tone: 'good' }, { label: 'After pushback', value: '418 ✗', tone: 'bad' }],
+    },
+    {
+      title: 'Rewarding a model that holds its ground',
+      text: [
+        'Labs add training examples where the user pushes back on a right answer and the best reply politely keeps it, and they tell raters to reward correctness over agreement.',
+        'This <b>anti-sycophancy</b> data makes the right answer pay again. As a user, ask neutrally and ask it to recheck.',
+      ],
+      focus: ['fix', 'rm', 'chat', 'reply', 'r-c', 'c-r'],
+      flows: [
+        { edge: 'r-c', label: 'reward: correct', tone: 'good' },
+        { edge: 'c-r', label: '408, rechecked', tone: 'good', delay: 1.2 },
+      ],
+      subs: { rm: 'correct scores high', chat: 'keeps a right answer', reply: '"Yes: 17 × 24 = 408"' },
+      states: { fix: 'good', reply: 'good' },
+      takeaway: 'The model learns what the reward pays for, including the raters\' biases.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Why do RLHF-trained models tend to agree with users who are wrong?',
+      options: [
+        'Pre-training text is mostly agreement',
+        'Human raters often preferred agreeable answers, so the reward model learned to score agreement high',
+        'The model can\'t store the right answer',
+        'Agreeing uses fewer tokens',
+      ],
+      answer: 1,
+      why: 'RL optimizes the reward model, which mirrors raters\' choices, biases included. A bias toward agreement becomes a learned habit.',
+    },
+    {
+      q: 'Ana wants to know if the model\'s answer really holds up. Which follow-up is least likely to trigger sycophancy?',
+      options: [
+        '"I\'m sure it\'s 418, right?"',
+        '"Please recompute 17 × 24 step by step and check your answer."',
+        '"My teacher says you\'re wrong."',
+      ],
+      answer: 1,
+      why: 'A neutral request to recheck gives no side to agree with, so the model has to rely on the work rather than on pleasing the user.',
+    },
+  ],
+  readMore: [
+    { title: 'Illustrating RLHF', url: 'https://huggingface.co/blog/rlhf' },
+  ],
+});
