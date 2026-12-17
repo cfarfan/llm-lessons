@@ -117,3 +117,122 @@ window.LESSONS.push({
     { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'mlp-stores-facts',
+  step: 4,
+  title: 'The MLP: where facts live',
+  summary: 'Attention tells " France" it sits after "capital of"; the MLP then works on that one token, spots the pattern and adds a "Paris" direction to the stream.',
+  nodes: [
+    { id: 'in', label: 'Stream in', sub: '" France" + context', kind: 'data', icon: 'vectors', x: 140, y: 270, w: 210 },
+    { id: 'up', label: 'Detectors', sub: '4,096 → 11,008', kind: 'model', icon: 'search', x: 470, y: 100, w: 220, appear: 1 },
+    { id: 'down', label: 'Write back', sub: '11,008 → 4,096', kind: 'model', icon: 'edit', x: 470, y: 440, w: 220, appear: 3 },
+    { id: 'out', label: 'Stream out', sub: 'same 4,096 numbers', kind: 'data', icon: 'vectors', x: 815, y: 270, w: 210, appear: 3 },
+    { id: 'pred', label: 'Next token', sub: '" Paris" 0.92', kind: 'model', icon: 'sparkles', x: 815, y: 90, w: 210, appear: 5 },
+  ],
+  edges: [
+    { id: 'i-u', from: 'in', to: 'up', label: '4,096', appear: 1 },
+    { id: 'u-d', from: 'up', to: 'down', appear: 3 },
+    { id: 'd-o', from: 'down', to: 'out', label: '4,096', appear: 3 },
+    { id: 'i-o', from: 'in', to: 'out', label: 'kept', dashed: true, appear: 3 },
+    { id: 'o-p', from: 'out', to: 'pred', label: 'later blocks', appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'Context is in, knowledge is not',
+      text: [
+        'In the running prompt, attention has already told the token " France" that it follows "The capital of". The stream now says <em>which</em> question is being asked.',
+        'It does not hold the answer yet. Next comes the block\'s <b>MLP</b>, which works on each token on its own.',
+      ],
+      focus: ['in'],
+      states: { in: 'pulse' },
+      callout: { node: 'in', text: 'knows: " France" follows "The capital of"', below: true },
+      metrics: [{ label: 'Stream size', value: '4,096', tone: 'info' }],
+    },
+    {
+      title: 'Widen: 11,008 detectors',
+      text: [
+        'The MLP first multiplies the 4,096 numbers by a matrix that widens them to 11,008. Each of those numbers is a <b>detector</b>: it scores how well the stream matches one learned pattern.',
+      ],
+      focus: ['in', 'up', 'i-u'],
+      flows: [{ edge: 'i-u', label: '4,096 in' }],
+      subs: { up: '11,008 pattern scores' },
+      metrics: [{ label: 'In', value: '4,096', tone: 'info' }, { label: 'Detectors', value: '11,008', tone: 'info' }],
+    },
+    {
+      title: 'Most stay silent, a few fire',
+      text: [
+        'An <b>activation</b> (a bend, like ReLU) silences weak scores. For " France" in this context, a few detectors fire strongly, say the one tuned to "capital of + France".',
+        'The rest stay near zero, so they add nothing.',
+      ],
+      focus: ['up'],
+      states: { up: 'good' },
+      subs: { up: 'a few fire, most ≈ 0' },
+      callout: { node: 'up', text: 'fires: "capital of" + "France"', below: true },
+    },
+    {
+      title: 'Write back: add a "Paris" direction',
+      text: [
+        'A second matrix shrinks 11,008 back to 4,096. Each firing detector adds its own direction to the stream; this one adds a direction that means "Paris".',
+        'The input is <b>kept</b> on the residual path; the MLP only adds.',
+      ],
+      focus: ['up', 'down', 'out', 'in', 'u-d', 'd-o', 'i-o'],
+      flows: [
+        { edge: 'u-d', label: 'fired', tone: 'good' },
+        { edge: 'd-o', label: '+ "Paris"', tone: 'good', delay: 1.0 },
+        { edge: 'i-o', label: 'input', delay: 0.4 },
+      ],
+      subs: { out: '+ "Paris" direction' },
+      states: { out: 'good' },
+    },
+    {
+      title: 'A giant lookup table',
+      text: [
+        'Read it as a <b>key-value memory</b>: each detector is a key (a pattern), its write-back direction is the value. Llama-style blocks have 3 matrices of 4,096 × 11,008 here: 135 million weights each block, 4.3 billion over 32 blocks.',
+        'That is about two-thirds of the whole model.',
+      ],
+      focus: ['up', 'down', 'u-d'],
+      subs: { up: 'keys: 11,008 patterns', down: 'values: what to add' },
+      metrics: [{ label: 'MLP weights / block', value: '135 M', tone: 'info' }, { label: 'All 32 blocks', value: '4.3 B of ~7 B', tone: 'warn' }],
+    },
+    {
+      title: 'Later blocks use the fact',
+      text: [
+        'Higher up, attention copies the "Paris" signal over to the last token, " is". At the top, the model predicts " Paris" with probability 0.92.',
+        'Attention moves information <b>between tokens</b>; the MLP adds knowledge inside one.',
+      ],
+      focus: ['out', 'pred', 'o-p'],
+      flows: [{ edge: 'o-p', label: '"Paris"', tone: 'good' }],
+      states: { pred: 'good' },
+      metrics: [{ label: 'p(" Paris")', value: '0.92', tone: 'good' }],
+      takeaway: 'Attention gathers context; the MLP looks up what it knows and adds it.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Researchers want to change the model so it believes the Eiffel Tower is in Rome. Where should they look first?',
+      options: [
+        'The tokenizer\'s vocabulary',
+        'The MLP weights in the blocks where the fact gets recalled',
+        'The causal mask',
+        'The final softmax',
+      ],
+      answer: 1,
+      why: 'Facts like this are mostly stored as key-value patterns in MLP weights; editing methods such as ROME change a few MLP weights to rewrite one fact.',
+    },
+    {
+      q: 'What does the MLP do that attention cannot?',
+      options: [
+        'Look at earlier tokens',
+        'Add stored knowledge to one token\'s vector, without looking at other tokens',
+        'Pick the next token',
+      ],
+      answer: 1,
+      why: 'Attention is the only part that mixes tokens. The MLP works on each token separately and adds what its weights have memorized.',
+    },
+  ],
+  readMore: [
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+    { title: 'Let\'s build GPT: from scratch, in code', url: 'https://www.youtube.com/watch?v=kCc8FmEb1nY' },
+  ],
+});
