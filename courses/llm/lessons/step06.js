@@ -112,3 +112,109 @@ window.LESSONS.push({
     { title: 'Chat Template', url: 'https://huggingface.co/docs/transformers/main/en/chat_templating' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'instruction-and-synthetic-data',
+  step: 6,
+  title: 'Where conversations come from',
+  summary: 'Ben writes 1,000 example chats by hand; a generator model turns them into 100,000 more, and filters throw half away before anything is used for training.',
+  nodes: [
+    { id: 'ben', label: 'Ben', sub: 'writes by hand', kind: 'human', icon: 'edit', x: 120, y: 100, w: 190 },
+    { id: 'seed', label: 'Seed set', sub: '1,000 human chats', kind: 'data', icon: 'file', x: 120, y: 420, w: 190 },
+    { id: 'gen', label: 'Generator model', sub: 'writes new chats', kind: 'model', icon: 'sparkles', x: 470, y: 260, w: 210, appear: 1 },
+    { id: 'raw', label: 'Synthetic chats', sub: '100,000 raw', kind: 'data', icon: 'database', x: 820, y: 100, w: 200, appear: 2 },
+    { id: 'filt', label: 'Filters', sub: 'dedupe · judge · check', kind: 'service', icon: 'filter', x: 820, y: 420, w: 200, appear: 3 },
+    { id: 'final', label: 'Training set', sub: '51,000 chats', kind: 'data', icon: 'database', x: 470, y: 460, w: 210, appear: 4 },
+  ],
+  edges: [
+    { id: 'b-s', from: 'ben', to: 'seed', label: 'writes' },
+    { id: 's-g', from: 'seed', to: 'gen', label: 'examples', appear: 1 },
+    { id: 'g-r', from: 'gen', to: 'raw', appear: 2 },
+    { id: 'r-f', from: 'raw', to: 'filt', label: '100,000', appear: 3 },
+    { id: 'f-t', from: 'filt', to: 'final', label: '50,000 kept', appear: 4 },
+    { id: 's-t', from: 'seed', to: 'final', label: '1,000', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'Humans write the first examples',
+      text: [
+        'To teach a model to answer, the lab needs <b>instruction data</b>: prompts paired with ideal answers. Ben, a labeler, writes them by hand.',
+        'Illustrative numbers: at about 20 minutes each, 1,000 good examples take Ben some 333 hours.',
+      ],
+      focus: ['ben', 'seed', 'b-s'],
+      flows: [{ edge: 'b-s', label: 'prompt + answer' }],
+      states: { ben: 'pulse' },
+      metrics: [{ label: 'Per example', value: '~20 min', tone: 'warn' }, { label: '1,000 examples', value: '≈ 333 h', tone: 'bad' }],
+    },
+    {
+      title: 'A model learns the pattern from the seed',
+      text: [
+        'Those 1,000 chats become a seed. A strong generator model is shown a few of them and asked for new ones on other topics, in the same style.',
+        'Text written by a model for training another one is <b>synthetic data</b>.',
+      ],
+      focus: ['seed', 'gen', 's-g'],
+      flows: [{ edge: 's-g', label: '5 examples', count: 2 }],
+      states: { gen: 'pulse' },
+    },
+    {
+      title: '100,000 chats in hours',
+      text: [
+        'The generator writes 100,000 chats, 100× the seed, in hours instead of months. It can also make prompts harder on purpose, adding steps and constraints: <b>instruction evolution</b> (Auto-Evol does this automatically).',
+      ],
+      focus: ['gen', 'raw', 'g-r'],
+      flows: [{ edge: 'g-r', label: 'new chats', count: 3 }],
+      metrics: [{ label: 'Raw chats', value: '100,000', tone: 'info' }, { label: 'vs seed', value: '100×', tone: 'good' }],
+    },
+    {
+      title: 'Filter hard: half goes',
+      text: [
+        'Raw output repeats itself and contains mistakes. Near-duplicates are removed (Semhash), checkable answers are checked (run the code, verify the math), and a judge model scores the rest: <b>LLM-as-a-judge</b>.',
+        'Here 50,000 of 100,000 are thrown away.',
+      ],
+      focus: ['raw', 'filt', 'r-f'],
+      flows: [{ edge: 'r-f', label: '100,000' }],
+      subs: { filt: '50,000 removed' },
+      states: { filt: 'warn' },
+      metrics: [{ label: 'Removed', value: '50,000', tone: 'bad' }, { label: 'Kept', value: '50,000', tone: 'good' }],
+    },
+    {
+      title: 'The final mix',
+      text: [
+        'The training set is the 1,000 human chats plus 50,000 filtered synthetic ones: 51,000. Ben\'s examples still set the bar and are used to spot-check the rest.',
+        'A model copies its generator\'s mistakes, so <b>quality beats quantity</b>.',
+      ],
+      focus: ['seed', 'filt', 'final', 'f-t', 's-t'],
+      flows: [{ edge: 'f-t', label: '50,000', tone: 'good' }, { edge: 's-t', label: '1,000', tone: 'good', delay: 0.4 }],
+      states: { final: 'good' },
+      metrics: [{ label: 'Human', value: '1,000', tone: 'info' }, { label: 'Synthetic', value: '50,000', tone: 'info' }, { label: 'Total', value: '51,000', tone: 'good' }],
+      takeaway: 'Humans seed, models multiply, filters decide what is good enough to learn from.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Your generator wrote 40,000 math word problems with answers, and it is wrong about 10% of the time. Which filter helps most?',
+      options: [
+        'Remove near-duplicate problems',
+        'Recompute each answer with a calculator or solver and drop the ones that disagree',
+        'Keep everything: more data always helps',
+      ],
+      answer: 1,
+      why: 'When an answer can be checked mechanically, check it. Deduplication does not catch wrong answers, and training on 4,000 wrong ones teaches mistakes.',
+    },
+    {
+      q: 'If a model can write 100,000 chats in hours, why does the lab still pay people like Ben?',
+      options: [
+        'Models cannot write in a chat format',
+        'Human examples seed the style, set the quality bar and catch the generator\'s blind spots',
+        'Laws require that training data be human-written',
+      ],
+      answer: 1,
+      why: 'Synthetic data inherits the generator\'s errors and habits. Human-written and human-checked examples anchor what a good answer looks like.',
+    },
+  ],
+  readMore: [
+    { title: 'LLM Datasets', url: 'https://github.com/mlabonne/llm-datasets' },
+    { title: 'Auto-Evol', url: 'https://arxiv.org/abs/2406.00770' },
+    { title: 'Semhash', url: 'https://github.com/MinishLab/semhash' },
+  ],
+});
