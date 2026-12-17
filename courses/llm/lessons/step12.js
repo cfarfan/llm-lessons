@@ -25,17 +25,17 @@ window.LESSONS.push({
     {
       title: 'A question about letters',
       text: [
-        'Ana asks: "How many r\'s are in strawberry?" The answer is 3, and a child can count them.',
+        'Ana asks: How many r\'s are in "strawberry"? The answer is 3, and a child can count them.',
         'This is a <b>character-level</b> question: it is about the letters inside a word, not about what the word means.',
       ],
       focus: ['ana', 'tok', 'a-t'],
-      flows: [{ edge: 'a-t', label: 'strawberry?' }],
+      flows: [{ edge: 'a-t', label: '"strawberry"?' }],
       metrics: [{ label: 'Letters', value: '10', tone: 'info' }, { label: 'r\'s', value: '3', tone: 'info' }],
     },
     {
       title: 'The word becomes 3 pieces',
       text: [
-        'The tokenizer cuts "strawberry" into pieces such as "str", "aw" and "berry" (the exact split depends on the tokenizer).',
+        'The tokenizer cuts "strawberry" into pieces: GPT-4\'s gives "str", "aw" and "berry" (others differ; written mid-sentence without quotes, it is even one token).',
         'Each <b>subword</b> token becomes one id. The model receives 3 numbers; the 10 letters never reach it.',
       ],
       focus: ['tok', 'pieces', 'model', 't-p', 'p-m'],
@@ -87,15 +87,15 @@ window.LESSONS.push({
   ],
   quiz: [
     {
-      q: 'A model reverses "apple" correctly but gets "unbelievably" wrong. What is the most likely reason?',
+      q: 'A model reverses "apple" correctly but gets "counterintuitively" wrong. What is the most likely reason?',
       options: [
         'It was never trained on long words',
         'Its tokens hide the letters, so reversing means recalling spellings of several pieces',
         'Reversing needs a bigger context window',
-        'The word is not in its vocabulary at all',
+        'The model has never seen the word',
       ],
       answer: 1,
-      why: '"unbelievably" is split into several tokens; reversing it requires recalling each piece\'s letters and stitching them backwards, which often fails.',
+      why: '"counterintuitively" is split into several tokens; reversing it requires recalling each piece\'s letters and stitching them backwards, which often fails.',
     },
     {
       q: 'What prompt change most reliably fixes a letter-count question?',
