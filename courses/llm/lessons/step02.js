@@ -103,12 +103,12 @@ window.LESSONS.push({
   id: 'embeddings-meaning-as-direction',
   step: 2,
   title: 'Each id becomes a vector',
-  summary: 'Id 4881 picks one row of 4,096 numbers. Drawn on a 2-D sketch, similar words sit close and the step from man to woman is the same as from king to queen.',
+  summary: 'Token id 4881 (" France" in GPT-2\'s numbering) picks one row of 4,096 numbers. Drawn on a 2-D sketch, similar words sit close and the step from man to woman is the same as from king to queen.',
   groups: [
     { id: 'map', label: 'Toy 2-D sketch of the vector space', x: 300, y: 30, w: 640, h: 490 },
   ],
   nodes: [
-    { id: 'id', label: 'Token id', sub: '4881 = " France"', kind: 'data', icon: 'token', x: 140, y: 110, w: 190 },
+    { id: 'id', label: 'Token id', sub: 'GPT-2 id 4881 = " France"', kind: 'data', icon: 'token', x: 140, y: 110, w: 190 },
     { id: 'table', label: 'Embedding table', sub: '32,000 rows × 4,096', kind: 'data', icon: 'table', x: 140, y: 320, w: 200 },
     { id: 'france', label: 'France', sub: 'row 4881', kind: 'data', icon: 'vectors', x: 540, y: 450, w: 150 },
     { id: 'italy', label: 'Italy', sub: 'close to France', kind: 'data', icon: 'vectors', x: 790, y: 450, w: 150, appear: 1 },
@@ -128,7 +128,7 @@ window.LESSONS.push({
     {
       title: 'An id picks a row',
       text: [
-        'The model keeps a table with one row per vocabulary token: 32,000 rows of 4,096 numbers. Id 4881 just picks row 4881.',
+        'The model keeps a table with one row per vocabulary token: 32,000 rows of 4,096 numbers. Id 4881 (" France" in GPT-2\'s numbering, kept here as a label) picks row 4881.',
         'That row is the token\'s <b>embedding</b>, a vector: a list of numbers you can also read as a point in space.',
       ],
       focus: ['id', 'table', 'france', 'i-t', 't-f'],
