@@ -72,3 +72,15 @@ FR_I18N.courseUi["it"] = {   // Italiano
   "land.steps.lede": "Segui l'ordine: ogni step si basa sul precedente. Ogni lezione richiede circa quattro minuti.",
   "land.credit": "Le liste di lettura provengono da {roadmap} di Maxime Labonne (Apache-2.0). Introduzioni agli step, lezioni e diagrammi sono originali.",
 };
+
+FR_I18N.courseUi["nl"] = {   // Nederlands
+  "site.title": "{site} · Hoe LLM's werken, in geanimeerde lessen",
+  "brand.sub": "LLM's, geanimeerd",
+  "roadmap.name": "LLM Course",
+  "land.kicker": "Hoe LLM's werken · {n} geanimeerde lessen",
+  "land.title": "Zie een taalmodel denken, token voor token",
+  "land.lede": "Neurale netwerken, tokens, attention, de transformer, pre-training, fine-tuning, RLHF en DPO, redeneren, evaluatie, kwantisatie en waarom modellen falen: zie elk getal bewegen, van je prompt tot het volgende token. {steps} stappen, {n} bewegende diagrammen en een korte check na elke les.",
+  "land.steps.title": "{n} stappen, van één neuron naar een chatmodel",
+  "land.steps.lede": "Volg de volgorde: elke stap bouwt voort op de vorige. Elke les duurt ongeveer vier minuten.",
+  "land.credit": "De leeslijsten komen uit de {roadmap} van Maxime Labonne (Apache-2.0). Stapintroducties, lessen en diagrammen zijn origineel.",
+};

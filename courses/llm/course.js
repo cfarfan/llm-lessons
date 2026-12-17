@@ -9,7 +9,7 @@
 window.COURSE = {
   id: 'llm',
   stepFiles: 15,                                  // lessons/step00.js .. step14.js
-  translations: ['es', 'pt-BR', 'de', 'fr', 'it'],                               // folders in i18n/; other languages fall back to English text
+  translations: ['es', 'pt-BR', 'de', 'fr', 'it', 'nl'],                               // folders in i18n/; other languages fall back to English text
   color: '#ff8fab',                               // the course's color: course home stripe, sidebar mark, its card on the hub
   stepIcons: ['sparkles', 'brain', 'token', 'eye', 'layers', 'database', 'chat', 'wrench', 'vote', 'bulb', 'scale', 'gpu', 'alert', 'search', 'question'],
 };
