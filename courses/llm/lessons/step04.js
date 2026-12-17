@@ -471,3 +471,121 @@ window.LESSONS.push({
     { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'logits-to-next-token',
+  step: 4,
+  title: 'From the last vector to the next token',
+  summary: 'The vector at " is" becomes 32,000 scores, softmax turns them into probabilities, " Paris" gets 0.92 and is picked, appended, and the loop runs again.',
+  nodes: [
+    { id: 'last', label: 'Last vector', sub: '" is" · block 32', kind: 'data', icon: 'vectors', x: 115, y: 120, w: 180 },
+    { id: 'unemb', label: 'Unembedding', sub: '4,096 × 32,000', kind: 'model', icon: 'table', x: 470, y: 120, w: 190, appear: 1 },
+    { id: 'logits', label: 'Logits', sub: '32,000 scores', kind: 'data', icon: 'chart', x: 830, y: 120, w: 190, appear: 1 },
+    { id: 'soft', label: 'Softmax', sub: 'probabilities, sum 1', kind: 'service', icon: 'sum', x: 830, y: 400, w: 190, appear: 2 },
+    { id: 'pick', label: 'Pick', sub: 'one token', kind: 'service', icon: 'dice', x: 470, y: 400, w: 190, appear: 3 },
+    { id: 'next', label: 'Next token', sub: '" Paris" · id 6342', kind: 'data', icon: 'token', x: 115, y: 400, w: 180, appear: 5 },
+  ],
+  edges: [
+    { id: 'l-u', from: 'last', to: 'unemb', appear: 1 },
+    { id: 'u-g', from: 'unemb', to: 'logits', appear: 1 },
+    { id: 'g-s', from: 'logits', to: 'soft', label: 'exp, divide', appear: 2 },
+    { id: 's-p', from: 'soft', to: 'pick', appear: 3 },
+    { id: 'p-n', from: 'pick', to: 'next', appear: 5 },
+    { id: 'n-l', from: 'next', to: 'last', label: 'append, run again', dashed: true, appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'Only the last position predicts',
+      text: [
+        'Ana\'s prompt "The capital of France is" has 5 tokens, and each has its own stream. To guess what comes next, the model uses the stream at the <b>last position</b>, " is", after all 32 blocks.',
+      ],
+      focus: ['last'],
+      states: { last: 'pulse' },
+      metrics: [{ label: 'Prompt tokens', value: '5', tone: 'info' }, { label: 'Vector', value: '4,096 numbers', tone: 'info' }],
+    },
+    {
+      title: 'One score per vocabulary token',
+      text: [
+        'The vector is multiplied by the unembedding matrix, 4,096 × 32,000 = 131 million weights. Out comes one score per token in the vocabulary: a <b>logit</b>.',
+        'A higher logit means "fits better here". Logits can be any number, even negative.',
+      ],
+      focus: ['last', 'unemb', 'logits', 'l-u', 'u-g'],
+      flows: [{ edge: 'l-u', label: '4,096' }, { edge: 'u-g', label: '32,000 logits', delay: 1.0 }],
+      callout: { node: 'logits', text: '" Paris" 12.0 · " the" 8.6 · " a" 8.2 · " located" 7.5', below: true },
+      metrics: [{ label: 'Vocabulary', value: '32,000', tone: 'info' }, { label: 'Matrix', value: '131 M weights', tone: 'info' }],
+    },
+    {
+      title: 'Softmax makes probabilities',
+      text: [
+        '<b>Softmax</b> raises e to each logit and divides by the total, so all 32,000 values are positive and add up to 1.',
+        'A gap of 3.4 between " Paris" and " the" becomes a ratio of e³·⁴ ≈ 30: 0.92 against 0.03 (rounded).',
+      ],
+      focus: ['logits', 'soft', 'g-s'],
+      flows: [{ edge: 'g-s', label: 'probabilities' }],
+      subs: { soft: '" Paris" 0.92' },
+      callout: { node: 'soft', text: '" Paris" 0.92 · " the" 0.03 · " a" 0.02 · " located" 0.01 · rest 0.02', below: true },
+      metrics: [{ label: 'p(" Paris")', value: '0.92', tone: 'good' }, { label: 'Total', value: '1.00', tone: 'info' }],
+    },
+    {
+      title: 'Pick: take the top, or roll the dice',
+      text: [
+        'Greedy decoding always takes the top token. <b>Sampling</b> draws one at random by probability: " Paris" 92 times in 100, something else 8 times.',
+        'The FDE course covers the <a href="https://cfarfan.github.io/fde-roadmap-lessons/#/l/next-token-sampling">sampling strategies</a> (top-k, top-p) in depth.',
+      ],
+      focus: ['soft', 'pick', 's-p'],
+      flows: [
+        { edge: 's-p', label: '" Paris"', tone: 'good' },
+        { edge: 's-p', label: '" the"', tone: 'warn', delay: 1.2 },
+      ],
+      subs: { pick: '" Paris" 92 in 100' },
+      states: { pick: 'good' },
+    },
+    {
+      title: 'Temperature reshapes the odds',
+      text: [
+        'Before softmax, the logits are divided by the <b>temperature</b> T. At T = 0.5 the gaps double and " Paris" rises to 0.998.',
+        'At T = 2 the gaps halve: " Paris" drops and long shots win more often. Low T for facts and code, higher T for variety.',
+      ],
+      focus: ['logits', 'soft', 'pick', 'g-s', 's-p'],
+      flows: [{ edge: 'g-s', label: '÷ T' }, { edge: 's-p', label: '" Paris"', tone: 'good', delay: 1.0 }],
+      subs: { soft: 'T = 0.5 → 0.998', pick: '" Paris" 998 in 1,000' },
+      metrics: [{ label: 'T = 1', value: '0.92', tone: 'info' }, { label: 'T = 0.5', value: '0.998', tone: 'good' }, { label: 'T = 2', value: 'lower', tone: 'warn' }],
+    },
+    {
+      title: 'Append, and run again',
+      text: [
+        '" Paris" (id 6342) is appended. The prompt is now 6 tokens, and the whole stack runs again to pick token 7.',
+        'One token per full pass: that loop is <b>autoregressive</b> generation.',
+      ],
+      focus: ['pick', 'next', 'last', 'p-n', 'n-l'],
+      flows: [{ edge: 'p-n', label: '" Paris"', tone: 'good' }, { edge: 'n-l', label: '6 tokens', delay: 1.0 }],
+      subs: { last: '6 tokens now', soft: 'probabilities, sum 1' },
+      states: { next: 'good' },
+      metrics: [{ label: 'Prompt tokens', value: '6', tone: 'good' }],
+      takeaway: 'Last vector → 32,000 logits → softmax → pick one → append → repeat.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Token A\'s logit is 2.3 higher than token B\'s (e²·³ ≈ 10). At temperature 1, how do their probabilities compare?',
+      options: [
+        'A is about 2.3 times as likely as B',
+        'A is about 10 times as likely as B',
+        'A\'s probability is 2.3 points higher',
+        'It cannot be known without the other 31,998 logits',
+      ],
+      answer: 1,
+      why: 'Softmax divides both by the same total, so the ratio of two probabilities is e raised to their logit gap, whatever the other logits are.',
+    },
+    {
+      q: 'A code-completion tool should give the same, most likely completion every time. What setting fits?',
+      options: ['Temperature 2', 'Temperature near 0 (or greedy decoding)', 'A larger vocabulary'],
+      answer: 1,
+      why: 'Low temperature widens the gaps until the top token takes nearly all the probability; greedy decoding takes it outright.',
+    },
+  ],
+  readMore: [
+    { title: 'Decoding Strategies in LLMs', url: 'https://mlabonne.github.io/blog/posts/2023-06-07-Decoding_strategies.html' },
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+  ],
+});
