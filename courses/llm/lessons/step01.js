@@ -81,7 +81,7 @@ window.LESSONS.push({
     {
       title: 'Learning means changing the 4 numbers',
       text: [
-        'This neuron owns 4 <b>parameters</b>: 3 weights and 1 bias. Change one and it detects something else: set weight 2 to 0 and the same inputs give 0.75.',
+        'This neuron owns 4 <b>parameters</b>: 3 weights and 1 bias. Change one and it detects something else: set weight 2 to 0 and the inputs 0, 3, 1 now give 0.75.',
         'Training picks these numbers. A 7B model is 7 billion of them.',
       ],
       focus: ['i2', 'sum', 'relu', 'out', 'i2-s', 's-r', 'r-o'],
@@ -169,8 +169,8 @@ window.LESSONS.push({
     {
       title: 'Without the bend, layers collapse',
       text: [
-        'Drop ReLU and every layer is just multiply and add. Multiply by 2, then by 3: that is one multiply by 6. Any stack of such layers equals one layer.',
-        'One <b>linear</b> layer cannot learn "not": "not great" must score low and "not bad" high, and no single weight for "not" does both.',
+        'Without a bend, every layer is just multiply and add. Multiply by 2, then by 3: that is one multiply by 6. Any stack of such layers equals one layer.',
+        'One <b>linear</b> layer cannot learn "not": "great" must score high but "not great" low, "bad" low but "not bad" high. The weight on "not" would need to be negative and positive at once.',
       ],
       focus: ['rule', 'l1', 'l2'],
       states: { rule: 'bad', l1: 'warn', l2: 'warn' },
@@ -382,7 +382,7 @@ window.LESSONS.push({
     {
       title: 'Layer 1 gets its share',
       text: [
-        'Weight a multiplied x = 2, so its blame is −16 × 2 = −32. ReLU passed 3 through unchanged, so it passes the blame unchanged too.',
+        'Weight a multiplied x = 2, so its blame is −16 × 2 = −32.',
         'Sending blame from the loss back to the first layer is <b>backpropagation</b>.',
       ],
       focus: ['l1', 'x', 'rule', '2-1b'],
