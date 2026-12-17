@@ -31,7 +31,7 @@ window.LESSONS.push({
     {
       title: 'Two kinds of tokens',
       text: [
-        '12 tokens are the prompt: special tokens plus "What is the capital of France?". 8 are the <b>assistant tokens</b>: "The capital of France is Paris." plus the end-of-turn token.',
+        'Counted simply (newlines ignored), 12 tokens are the prompt: special tokens plus "What is the capital of France?". 8 are the <b>assistant tokens</b>: "The capital of France is Paris." plus the end-of-turn token.',
         'Only one of these is what the model should learn to write.',
       ],
       focus: ['ex', 'prompt', 'ans', 'e-p', 'e-a'],
@@ -107,7 +107,7 @@ window.LESSONS.push({
     { id: 'ft', label: 'Fine-tune', sub: 'high LR · 3 epochs', kind: 'service', icon: 'wrench', x: 470, y: 265, w: 210 },
     { id: 'out', label: 'Legal model', sub: 'not trained yet', kind: 'model', icon: 'scale', x: 815, y: 110, w: 210 },
     { id: 'mix', label: 'General data', sub: '20% of each batch', kind: 'data', icon: 'code', x: 470, y: 460, w: 210, appear: 3 },
-    { id: 'lora', label: 'LoRA adapters', sub: 'small, trainable', kind: 'tool', icon: 'plug', x: 815, y: 420, w: 210, appear: 4 },
+    { id: 'lora', label: 'LoRA adapters', sub: 'small, trainable', kind: 'model', icon: 'plug', x: 815, y: 420, w: 210, appear: 4 },
   ],
   edges: [
     { id: 'b-f', from: 'base', to: 'ft', label: 'weights' },
