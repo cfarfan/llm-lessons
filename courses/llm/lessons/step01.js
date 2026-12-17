@@ -210,3 +210,117 @@ window.LESSONS.push({
     { title: 'Practical Deep Learning', url: 'https://course.fast.ai/' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'loss-and-gradient-descent',
+  step: 1,
+  title: 'Loss and the downhill step',
+  summary: 'A one-weight model guesses 6 when the answer is 10. Measure how wrong it is, find which way to turn the weight, and take a small step.',
+  nodes: [
+    { id: 'x', label: 'Input', sub: 'x = 2', kind: 'data', icon: 'list', x: 110, y: 120, w: 150 },
+    { id: 'm', label: 'Model', sub: 'guess = w × x · w = 3', kind: 'model', icon: 'sparkles', x: 370, y: 120, w: 210 },
+    { id: 'g', label: 'Guess', sub: '6', kind: 'metric', icon: 'answer', x: 630, y: 120, w: 150 },
+    { id: 't', label: 'True answer', sub: '10', kind: 'data', icon: 'target', x: 860, y: 120, w: 160 },
+    { id: 'loss', label: 'Loss', sub: '(6 − 10)² = 16', kind: 'metric', icon: 'gauge', x: 745, y: 400, w: 200, appear: 1 },
+    { id: 'grad', label: 'Gradient', sub: 'slope of loss vs w', kind: 'service', icon: 'trend', x: 370, y: 400, w: 210, appear: 2 },
+  ],
+  edges: [
+    { id: 'x-m', from: 'x', to: 'm' },
+    { id: 'm-g', from: 'm', to: 'g' },
+    { id: 'g-l', from: 'g', to: 'loss', appear: 1 },
+    { id: 't-l', from: 't', to: 'loss', appear: 1 },
+    { id: 'l-gr', from: 'loss', to: 'grad', label: 'slope', appear: 2 },
+    { id: 'gr-m', from: 'grad', to: 'm', label: 'nudge w', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'A guess and the right answer',
+      text: [
+        'The smallest possible model: one weight, w = 3. It multiplies the input by w. For x = 2 it guesses 6.',
+        'The training example says the answer is 10. That known right answer is the <b>target</b>.',
+      ],
+      focus: ['x', 'm', 'g', 't', 'x-m', 'm-g'],
+      flows: [{ edge: 'x-m', label: '2' }, { edge: 'm-g', label: '6', delay: 0.8 }],
+      metrics: [{ label: 'Guess', value: '6', tone: 'warn' }, { label: 'Target', value: '10', tone: 'info' }],
+    },
+    {
+      title: 'Loss: one number for "how wrong"',
+      text: [
+        'Subtract and square: (6 − 10)² = 16. That number is the <b>loss</b>. Zero means perfect; bigger means worse.',
+        'Squaring makes every miss positive and punishes big misses more.',
+      ],
+      focus: ['g', 't', 'loss', 'g-l', 't-l'],
+      flows: [{ edge: 'g-l', label: '6' }, { edge: 't-l', label: '10' }],
+      states: { loss: 'bad' },
+      metrics: [{ label: 'Loss', value: '16', tone: 'bad' }],
+    },
+    {
+      title: 'Which way is downhill?',
+      text: [
+        'The <b>gradient</b> is the slope of the loss as w changes. Here it is −16: raising w a little lowers the loss, about 16 times as much.',
+        'The gradient points uphill, so we step the other way.',
+      ],
+      focus: ['loss', 'grad', 'l-gr'],
+      flows: [{ edge: 'l-gr', label: '−16' }],
+      subs: { grad: 'slope = −16 · raise w' },
+      callout: { node: 'grad', text: 'slope = 4 × (2w − 10) = −16', below: true },
+      metrics: [{ label: 'Loss', value: '16', tone: 'bad' }, { label: 'Gradient', value: '−16', tone: 'info' }],
+    },
+    {
+      title: 'A small step downhill',
+      text: [
+        'New w = old w − <b>learning rate</b> × gradient. With a rate of 0.1: 3 − 0.1 × (−16) = 4.6.',
+        'Now the guess is 9.2 and the loss is (9.2 − 10)² = 0.64. One step took it from 16 to 0.64.',
+      ],
+      focus: ['grad', 'm', 'g', 'loss', 'gr-m', 'm-g'],
+      flows: [{ edge: 'gr-m', label: 'w = 4.6' }, { edge: 'm-g', label: '9.2', tone: 'good', delay: 0.9 }],
+      subs: { m: 'guess = w × x · w = 4.6', g: '9.2', loss: '(9.2 − 10)² = 0.64' },
+      states: { loss: 'good' },
+      metrics: [{ label: 'Learning rate', value: '0.1', tone: 'info' }, { label: 'Loss', value: '16 → 0.64', tone: 'good' }],
+      takeaway: 'Step against the gradient, a little at a time.',
+    },
+    {
+      title: 'Too big a step overshoots',
+      text: [
+        'Go back to w = 3 and use a rate of 0.3 instead: 3 + 0.3 × 16 = 7.8. The guess jumps to 15.6.',
+        'Loss is (15.6 − 10)² = 31.36, worse than where it started. Stepping past the bottom is <b>overshooting</b>.',
+      ],
+      focus: ['grad', 'm', 'g', 'loss', 'gr-m', 'm-g'],
+      flows: [{ edge: 'gr-m', label: 'w = 7.8', tone: 'bad' }, { edge: 'm-g', label: '15.6', tone: 'bad', delay: 0.9 }],
+      subs: { m: 'guess = w × x · w = 7.8', g: '15.6', loss: '(15.6 − 10)² = 31.36' },
+      states: { loss: 'bad', m: 'warn' },
+      metrics: [{ label: 'Learning rate', value: '0.3', tone: 'warn' }, { label: 'Loss', value: '16 → 31.36', tone: 'bad' }],
+    },
+    {
+      title: 'Repeat: gradient descent',
+      text: [
+        'Back to the rate of 0.1 and w = 4.6. Next gradient: −3.2, so w = 4.92, guess 9.84, loss 0.03. Each step shrinks it.',
+        'Guess, measure, step, repeat: <b>gradient descent</b>. Training a 7B model is this loop, with 7 billion dials turned at once. <a href="https://cfarfan.github.io/fde-roadmap-lessons/#/l/neural-net-gradient-descent">The FDE course\'s take</a>.',
+      ],
+      focus: ['x', 'm', 'g', 't', 'loss', 'grad', 'x-m', 'm-g', 'g-l', 't-l', 'l-gr', 'gr-m'],
+      flows: [{ edge: 'm-g', label: '9.84' }, { edge: 'g-l', label: 'loss', delay: 0.6 }, { edge: 'l-gr', label: '−3.2', delay: 1.2 }, { edge: 'gr-m', label: 'w = 4.92', tone: 'good', delay: 1.8 }],
+      subs: { m: 'guess = w × x · w = 4.92', g: '9.84', loss: '(9.84 − 10)² ≈ 0.03', grad: 'slope = −3.2' },
+      states: { loss: 'good', m: 'good' },
+      metrics: [{ label: 'Loss', value: '16 → 0.64 → 0.03', tone: 'good' }],
+      takeaway: 'Training = measure the loss, follow the gradient down, repeat.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Training loss jumps up and down and gets worse over time instead of falling. What is the most likely first fix?',
+      options: ['Raise the learning rate so it escapes faster', 'Lower the learning rate', 'Remove the loss function', 'Add more layers'],
+      answer: 1,
+      why: 'A loss that bounces and grows is the overshoot pattern: each step jumps past the bottom. Smaller steps fix it.',
+    },
+    {
+      q: 'The gradient for a weight is +5. Which way should gradient descent move that weight?',
+      options: ['Up, following the gradient', 'Down, against the gradient', 'Leave it, the gradient is positive so it is fine', 'Set it to 5'],
+      answer: 1,
+      why: 'The gradient points uphill: raising the weight would raise the loss. Gradient descent steps the opposite way.',
+    },
+  ],
+  readMore: [
+    { title: 'Deep Learning Crash Course', url: 'https://www.youtube.com/watch?v=VyWAvY2CF9c' },
+    { title: 'Practical Deep Learning', url: 'https://course.fast.ai/' },
+  ],
+});
