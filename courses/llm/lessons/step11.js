@@ -178,7 +178,7 @@ window.LESSONS.push({
     {
       title: 'One outlier ruins the row',
       text: [
-        'Now suppose the third weight is 9.8, ten times its neighbours. Real models have a few such <b>outliers</b>, and they matter.',
+        'Now suppose the third weight is 9.8, ten times its old value. Real models have a few such <b>outliers</b>, and they matter.',
         'The scale jumps to 9.8 ÷ 7 = 1.4, and 0.12, −0.53 and −0.06 all round to 0. Three weights are simply gone.',
       ],
       focus: ['row', 'scale', 'q4', 'rebuilt', 'r-s', 's-4', '4-r'],
@@ -195,7 +195,7 @@ window.LESSONS.push({
       title: 'Handling the outliers',
       text: [
         'Fixes: give each small group of weights (say 128) its own scale, so an outlier only spoils its group.',
-        'Methods like <b>GPTQ</b> and AWQ go further: they protect the most important weights and correct rounding errors as they go. That is how 4-bit models run well in tools like llama.cpp.',
+        'Methods like <b>GPTQ</b> and AWQ go further: they protect the most important weights and correct rounding errors as they go. Per-group scales are how llama.cpp\'s 4-bit formats work.',
       ],
       focus: ['fix', 'rebuilt', 'q4', '4-r'],
       flows: [{ edge: '4-r', label: 'group scale', tone: 'good' }],
@@ -299,7 +299,7 @@ window.LESSONS.push({
     {
       title: 'Same answer, three times faster',
       text: [
-        '4 tokens took 1.2 + 4.2 = 5.4 ms instead of 16.8 ms, about 3× faster. Every kept token is one the 7B model chose, so the text is the same as without the draft.',
+        '4 tokens took 1.2 + 4.2 = 5.4 ms instead of 16.8 ms, about 3× faster. Every kept token is one the 7B model chose, so the text is the same as without the draft (with sampling: the same distribution).',
         'This is <b>speculative decoding</b>. It pays off when the draft guesses well; wrong guesses only waste the draft\'s small cost.',
       ],
       focus: ['draft', 'guess', 'big', 'check', 'out', 'd-g', 'g-b', 'b-c', 'c-o'],
