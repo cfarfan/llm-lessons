@@ -203,3 +203,113 @@ window.LESSONS.push({
     { title: 'Word Embeddings', url: 'https://lena-voita.github.io/nlp_course/word_embeddings.html' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'why-rnns-forget',
+  step: 2,
+  title: 'Why reading one word at a time failed',
+  summary: 'An older model reads a 20-word sentence word by word and has forgotten the subject by the time it reaches the verb.',
+  nodes: [
+    { id: 'w2', label: 'Word 2', sub: '"keys"', kind: 'data', icon: 'token', x: 115, y: 110, w: 150 },
+    { id: 'm2', label: 'Memory 2', sub: 'keys: 100%', kind: 'service', icon: 'memory', x: 115, y: 300, w: 150, appear: 1 },
+    { id: 'm10', label: 'Memory 10', sub: 'keys: ?', kind: 'service', icon: 'memory', x: 345, y: 300, w: 150, appear: 1 },
+    { id: 'm19', label: 'Memory 19', sub: 'keys: ?', kind: 'service', icon: 'memory', x: 575, y: 300, w: 150, appear: 1 },
+    { id: 'verb', label: 'Word 20', sub: '"are" or "is"?', kind: 'metric', icon: 'question', x: 835, y: 300, w: 170 },
+    { id: 'sent', label: 'The sentence', sub: 'The keys that Ana left on the table by the window in her aunt\'s big old house last winter ___', kind: 'note', x: 480, y: 460, w: 680 },
+  ],
+  edges: [
+    { id: 'w-m', from: 'w2', to: 'm2', label: 'write', appear: 1 },
+    { id: 'm2-10', from: 'm2', to: 'm10', label: '8 words', appear: 1 },
+    { id: 'm10-19', from: 'm10', to: 'm19', label: '9 words', appear: 1 },
+    { id: 'm19-v', from: 'm19', to: 'verb', label: 'guess', appear: 1 },
+    { id: 'att', from: 'verb', to: 'w2', label: 'look back', dashed: true, appear: 5 },
+  ],
+  steps: [
+    {
+      title: 'The verb depends on word 2',
+      text: [
+        'To write word 20 correctly, a model must remember word 2: "keys" is plural, so the verb is "are", not "is".',
+        'A link between words far apart is a <b>long-range dependency</b>. Language is full of them.',
+      ],
+      focus: ['sent', 'w2', 'verb'],
+      states: { w2: 'pulse', verb: 'pulse' },
+      metrics: [{ label: 'Distance', value: '18 words', tone: 'warn' }],
+    },
+    {
+      title: 'One word at a time, one memory',
+      text: [
+        'A recurrent network (RNN) reads word 1, then word 2, then word 3, updating one fixed-size memory after each. That memory is the <b>hidden state</b>.',
+        '"keys" is written in strongly at word 2.',
+      ],
+      focus: ['w2', 'm2', 'w-m', 'm2-10'],
+      flows: [{ edge: 'w-m', label: 'keys' }, { edge: 'm2-10', label: 'memory', delay: 0.9 }],
+      states: { m2: 'good' },
+      metrics: [{ label: '"keys" in memory', value: '100%', tone: 'good' }],
+    },
+    {
+      title: 'Every new word overwrites a bit',
+      text: [
+        'The memory has the same size whatever the sentence length, so each new word pushes out some old content. Say 80% survives each word (a toy number): after 8 words, 0.8⁸ ≈ 17% of "keys" is left.',
+        'Gated versions called <b>LSTMs</b> keep more, but long texts still fade.',
+      ],
+      focus: ['m2', 'm10', 'm2-10'],
+      flows: [{ edge: 'm2-10', label: '× 0.8 per word', tone: 'warn' }],
+      subs: { m10: 'keys: 17%' },
+      states: { m10: 'warn' },
+      metrics: [{ label: '"keys" in memory', value: '17%', tone: 'warn' }],
+    },
+    {
+      title: 'At word 20, the subject is gone',
+      text: [
+        'After 17 updates only 0.8¹⁷ ≈ 2% is left. The nearest nouns are "house" and "winter", so the model writes "is". Wrong.',
+        'Training cannot fix it easily: the blame flowing back 18 steps shrinks the same way, the <b>vanishing gradient</b>.',
+      ],
+      focus: ['m10', 'm19', 'verb', 'm10-19', 'm19-v'],
+      flows: [{ edge: 'm10-19', label: 'fading', tone: 'warn' }, { edge: 'm19-v', label: '"is"', tone: 'bad', delay: 0.9 }],
+      subs: { m19: 'keys: 2%', verb: '"is" (wrong)' },
+      states: { m19: 'bad', verb: 'bad' },
+      metrics: [{ label: '"keys" in memory', value: '≈ 2%', tone: 'bad' }],
+    },
+    {
+      title: 'And it is slow',
+      text: [
+        'Word 20 cannot start until word 19 is done. A 20-word sentence is 20 steps in a row, and a 4,096-token text is 4,096 steps.',
+        'This <b>sequential</b> work leaves a GPU, built to do thousands of things at once, mostly idle.',
+      ],
+      focus: ['m2', 'm10', 'm19', 'verb', 'm2-10', 'm10-19', 'm19-v'],
+      flows: [{ edge: 'm2-10', label: '3…10' }, { edge: 'm10-19', label: '11…19', delay: 0.9 }, { edge: 'm19-v', label: '20', delay: 1.8 }],
+      states: { m2: 'warn', m10: 'warn', m19: 'warn' },
+      metrics: [{ label: 'Steps in a row', value: '20', tone: 'bad' }, { label: 'At the same time', value: '1', tone: 'bad' }],
+    },
+    {
+      title: 'The fix: look back directly',
+      text: [
+        'What if word 20 could look straight at every earlier word instead of a faded summary? That is <b>attention</b>: "are" finds "keys" in one hop.',
+        'Every position can do it at the same time, which suits GPUs. The next step of the course is all about it.',
+      ],
+      focus: ['verb', 'w2', 'att'],
+      flows: [{ edge: 'att', label: 'look back', tone: 'good' }],
+      subs: { verb: '"are" (right)' },
+      states: { verb: 'good', w2: 'good' },
+      metrics: [{ label: 'Hops to word 2', value: '1', tone: 'good' }, { label: 'In parallel', value: 'all 20', tone: 'good' }],
+      takeaway: 'One running memory fades and runs in a line; attention looks back directly and in parallel.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'An RNN must summarize a 2,000-word contract. Which part is it most likely to get wrong?',
+      options: ['The last paragraph', 'Details from the first pages, by the time it reaches the end', 'Nothing: its memory grows with the text', 'Only the numbers'],
+      answer: 1,
+      why: 'Its memory has a fixed size and is overwritten word by word, so early details fade most by the end.',
+    },
+    {
+      q: 'Besides forgetting, why were RNNs hard to train on huge datasets?',
+      options: ['They need labeled data', 'Each word waits for the previous one, so the work cannot be spread across a GPU\'s many cores', 'They cannot use gradients', 'They only work on short words'],
+      answer: 1,
+      why: 'Sequential steps cannot run at the same time. Attention processes all positions in parallel, which is why transformers could scale.',
+    },
+  ],
+  readMore: [
+    { title: 'Understanding LSTM Networks', url: 'https://colah.github.io/posts/2015-08-Understanding-LSTMs/' },
+  ],
+});
