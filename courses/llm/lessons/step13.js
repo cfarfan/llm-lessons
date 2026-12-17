@@ -33,8 +33,8 @@ window.LESSONS.push({
     {
       title: 'Split the vector into features',
       text: [
-        'A <b>sparse autoencoder</b> is a small extra network trained to rewrite each vector as a sum of a few directions from a big dictionary, here 65,536, and rebuild it.',
-        '"Sparse" means only a handful, about 50 here, are active for any one token.',
+        'A <b>sparse autoencoder</b> is a small extra network trained to rewrite each vector as a sum of a few directions from a big dictionary, here 65,536 (illustrative; Anthropic\'s largest had 34 million), and rebuild it.',
+        '"Sparse" means only a handful, about 50 here (real ones: a few hundred), are active for any one token.',
       ],
       focus: ['act', 'sae', 'a-s'],
       flows: [{ edge: 'a-s', label: '4,096 numbers' }],
@@ -45,7 +45,7 @@ window.LESSONS.push({
       title: 'One feature, one idea',
       text: [
         'Many entries turn out to mean one thing. In Anthropic\'s 2024 study of Claude 3 Sonnet, one <b>feature</b> fired on the Golden Gate Bridge: its name, descriptions of it, "the red bridge in San Francisco".',
-        'On "The capital of France is" it stays at 0.',
+        'On "The capital of France is" it stays at 0 (numbers illustrative).',
       ],
       focus: ['sae', 'feat', 's-f'],
       flows: [{ edge: 's-f', label: '0.9', tone: 'good' }],
@@ -57,7 +57,7 @@ window.LESSONS.push({
     {
       title: 'Turn it up and the model changes',
       text: [
-        'Now add that feature\'s direction back into the activation at 10× its usual strength, on every token. This is <b>steering</b>.',
+        'Now add that feature\'s direction back into the activation, clamped at 10× its highest normal value, on every token. This is <b>steering</b>.',
         'Asked "What is your physical form?", the steered model answered that it was the Golden Gate Bridge.',
       ],
       focus: ['text', 'feat', 'act', 'out', 't-a', 'f-a', 'a-o'],
@@ -120,8 +120,8 @@ window.LESSONS.push({
   title: 'Images become tokens too',
   summary: 'Ana sends a 224 × 224 photo: it becomes 196 patch tokens that the same transformer reads next to her question.',
   nodes: [
-    { id: 'photo', label: 'Ana\'s photo', sub: '224 × 224 pixels', kind: 'user', tag: 'image', icon: 'eye', x: 130, y: 110, w: 210 },
-    { id: 'q', label: 'Question', sub: '"Which city is this?"', kind: 'user', tag: 'text', icon: 'chat', x: 470, y: 110, w: 230 },
+    { id: 'photo', label: 'Ana\'s photo', sub: '224 × 224 pixels', kind: 'data', tag: 'image', icon: 'eye', x: 130, y: 110, w: 210 },
+    { id: 'q', label: 'Question', sub: '"Which city is this?"', kind: 'data', tag: 'text', icon: 'chat', x: 470, y: 110, w: 230 },
     { id: 'patches', label: 'Patches', sub: '14 × 14 = 196', kind: 'data', icon: 'table', x: 130, y: 300, w: 210, appear: 1 },
     { id: 'enc', label: 'Vision encoder', sub: 'a ViT, often CLIP', kind: 'model', icon: 'eye', x: 470, y: 300, w: 230, appear: 2 },
     { id: 'proj', label: 'Projector', sub: '→ 4,096 numbers each', kind: 'service', icon: 'merge', x: 470, y: 460, w: 230, appear: 3 },
