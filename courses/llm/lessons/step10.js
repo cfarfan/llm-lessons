@@ -23,7 +23,7 @@ window.LESSONS.push({
       title: 'A fixed test with known answers',
       text: [
         'A <b>benchmark</b> is a fixed set of questions with known answers: here 1,000 math problems. Every lab runs it and gets a comparable number.',
-        'The lab\'s new model answers them and a script checks each answer. It scores 90%.',
+        'The lab\'s new model answers them and a script checks each answer. It scores 90% (illustrative numbers).',
       ],
       focus: ['bench', 'model', 'score', 'b-m', 'm-s'],
       flows: [
@@ -292,7 +292,7 @@ window.LESSONS.push({
     {
       title: 'Ratings predicted the opposite',
       text: [
-        'Unmasked: Assistant 2 was Model B, rated 1,200, against Model A at 1,250. A 50-point gap meant A was expected to win 57% of the time.',
+        'Unmasked: Assistant 2 was Model B, rated 1,200, against Model A at 1,250 (illustrative ratings). A 50-point gap meant A was expected to win 57% of the time.',
         'That forecast is the <b>expected score</b>: <code>1 / (1 + 10^(−50/400)) ≈ 0.57</code> for A, 0.43 for B.',
       ],
       focus: ['a', 'b', 'board'],
@@ -304,7 +304,7 @@ window.LESSONS.push({
       title: 'The vote moves both ratings',
       text: [
         'An <b>Elo rating</b> update moves each model by K × (result − expected). With K = 32: B gains 32 × (1 − 0.43) ≈ 18, A loses the same.',
-        'The board now reads B 1,218, A 1,232. (K = 32 is a common chess choice, used here for illustration.)',
+        'Board: B 1,218, A 1,232 (K = 32 is illustrative). Today\'s Arena refits all votes at once with a Bradley–Terry model instead; same scale, same logic.',
       ],
       focus: ['arena', 'board', 'r-d'],
       flows: [{ edge: 'r-d', label: 'B wins', tone: 'good' }],
@@ -327,7 +327,7 @@ window.LESSONS.push({
       title: 'Millions of votes, one ranking',
       text: [
         'Over millions of votes on real prompts, the ratings settle into a leaderboard that is hard to win by memorizing a test.',
-        'Its weak spot is <b>style bias</b>: voters tend to prefer longer, confident, well-formatted answers, even when a short one is more correct.',
+        'Its weak spot is <b>style bias</b>: voters tend to prefer longer, confident, well-formatted answers, even when a short one is more correct. The Arena now offers a style-controlled ranking to correct for it.',
       ],
       focus: ['ana', 'arena', 'board', 'n-r', 'r-d'],
       flows: [
