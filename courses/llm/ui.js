@@ -48,3 +48,15 @@ FR_I18N.courseUi["pt-BR"] = {   // Português (Brasil)
   "land.steps.lede": "Siga na ordem: cada passo se apoia no anterior. Cada lição leva cerca de quatro minutos.",
   "land.credit": "As listas de leitura vêm do {roadmap} de Maxime Labonne (Apache-2.0). As introduções dos passos, lições e diagramas são originais.",
 };
+
+FR_I18N.courseUi["fr"] = {   // Français
+  "site.title": "{site} · Comment fonctionnent les LLM, en leçons animées",
+  "brand.sub": "Les LLM, animés",
+  "roadmap.name": "LLM Course",
+  "land.kicker": "Comment fonctionnent les LLM · {n} leçons animées",
+  "land.title": "Regardez un modèle de langage penser, un token à la fois",
+  "land.lede": "Réseaux de neurones, tokens, attention, transformer, pré-entraînement, fine-tuning, RLHF et DPO, raisonnement, évaluation, quantification et causes d'échec des modèles : voyez chaque nombre bouger, de votre prompt au token suivant. {steps} étapes, {n} schémas animés et une question rapide après chaque leçon.",
+  "land.steps.title": "{n} étapes, d'un neurone à un modèle de chat",
+  "land.steps.lede": "Suivez l'ordre : chaque étape s'appuie sur la précédente. Chaque leçon dure environ quatre minutes.",
+  "land.credit": "Les listes de lecture viennent du {roadmap} de Maxime Labonne (Apache-2.0). Les introductions d'étapes, leçons et schémas sont originaux.",
+};
