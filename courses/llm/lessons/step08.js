@@ -100,3 +100,104 @@ window.LESSONS.push({
     { title: 'LLM Training: RLHF and Its Alternatives', url: 'https://magazine.sebastianraschka.com/p/llm-training-rlhf-and-its-alternatives' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'dpo',
+  step: 8,
+  title: 'DPO: learn from pairs directly',
+  summary: 'With the same pair Ben ranked, DPO skips the reward model: it raises the chosen answer\'s probability and lowers the rejected one\'s, measured against a frozen copy.',
+  nodes: [
+    { id: 'pair', label: 'Preference pair', sub: 'A chosen · B rejected', kind: 'data', icon: 'vote', x: 130, y: 265, w: 210 },
+    { id: 'pol', label: 'Chat model', sub: 'being trained', kind: 'model', icon: 'sparkles', x: 470, y: 100, w: 200 },
+    { id: 'ref', label: 'Reference', sub: 'frozen SFT copy', kind: 'model', icon: 'lock', x: 470, y: 430, w: 200, appear: 1 },
+    { id: 'a', label: 'Chosen A', sub: 'log p ?', kind: 'metric', icon: 'check', x: 820, y: 100, w: 200 },
+    { id: 'b', label: 'Rejected B', sub: 'log p ?', kind: 'metric', icon: 'cross', x: 820, y: 430, w: 200 },
+    { id: 'rm', label: 'Reward model', sub: 'not needed', kind: 'model', icon: 'gauge', x: 820, y: 265, w: 200, hide: 1 },
+  ],
+  edges: [
+    { id: 'p-m', from: 'pair', to: 'pol' },
+    { id: 'p-r', from: 'pair', to: 'ref', appear: 1 },
+    { id: 'm-a', from: 'pol', to: 'a', label: 'raise' },
+    { id: 'm-b', from: 'pol', to: 'b', label: 'lower', appear: 2 },
+    { id: 'r-a', from: 'ref', to: 'a', dashed: true, appear: 1 },
+    { id: 'r-b', from: 'ref', to: 'b', dashed: true, appear: 1 },
+  ],
+  steps: [
+    {
+      title: 'Skip the middleman',
+      text: [
+        'RLHF trains a reward model, then runs reinforcement learning against it. <b>DPO</b> (Direct Preference Optimization) reaches the same goal from the preference pairs alone, with an ordinary training loss.',
+      ],
+      focus: ['pair', 'pol', 'rm', 'p-m'],
+      flows: [{ edge: 'p-m', label: 'pairs' }],
+      states: { rm: 'bad' },
+      metrics: [{ label: 'Reward model', value: 'none', tone: 'good' }, { label: 'RL loop', value: 'none', tone: 'good' }],
+    },
+    {
+      title: 'A frozen copy scores the starting point',
+      text: [
+        'Take Ben\'s pair again: A chosen, B rejected. A frozen <b>reference model</b>, the SFT model, gives each full answer a log-probability: A −40, B −38.',
+        'Before DPO, the model even slightly prefers B.',
+      ],
+      focus: ['pair', 'ref', 'a', 'b', 'p-r', 'r-a', 'r-b'],
+      flows: [{ edge: 'p-r', label: 'A, B' }, { edge: 'r-a', label: '−40', delay: 1.0 }, { edge: 'r-b', label: '−38', delay: 1.2 }],
+      subs: { a: 'ref log p −40', b: 'ref log p −38' },
+      states: { b: 'warn' },
+    },
+    {
+      title: 'Push the pair apart',
+      text: [
+        'Each training step <b>raises</b> the chosen answer\'s log-probability and lowers the rejected one\'s, both counted relative to the reference.',
+        'After training: A −36 (+4 vs reference), B −45 (−7).',
+      ],
+      focus: ['pol', 'a', 'b', 'm-a', 'm-b'],
+      flows: [{ edge: 'm-a', label: '+4', tone: 'good' }, { edge: 'm-b', label: '−7', tone: 'bad', delay: 0.4 }],
+      subs: { a: '−40 → −36 (+4)', b: '−38 → −45 (−7)' },
+      states: { a: 'good', b: 'bad' },
+      metrics: [{ label: 'A vs ref', value: '+4', tone: 'good' }, { label: 'B vs ref', value: '−7', tone: 'bad' }],
+    },
+    {
+      title: 'The loss, with β as the leash',
+      text: [
+        'DPO multiplies each change by <b>β</b> (here 0.1): A +0.4, B −0.7, a margin of 1.1. The loss is −ln σ(margin): 0.69 at the start (margin 0), ≈ 0.29 now.',
+        'A small β keeps the model close to the reference, the job RLHF\'s KL penalty did.',
+      ],
+      focus: ['pair', 'pol', 'ref', 'a', 'b'],
+      callout: { node: 'pair', text: '0.1 × (+4) − 0.1 × (−7) = 1.1 → −ln σ(1.1) ≈ 0.29', below: true },
+      states: { a: 'good', b: 'bad' },
+      metrics: [{ label: 'Margin', value: '1.1', tone: 'good' }, { label: 'Loss', value: '0.69 → 0.29', tone: 'good' }],
+    },
+    {
+      title: 'Simpler, so widely used',
+      text: [
+        'One model to train and one frozen copy, no reward model, no sampling during training. It learns from a fixed set of pairs, which makes it <b>offline</b>: cheap and stable, though it cannot explore new answers the way RL can.',
+      ],
+      focus: ['pair', 'pol', 'ref', 'p-m', 'p-r', 'm-a', 'm-b'],
+      flows: [{ edge: 'p-m', label: 'pairs' }, { edge: 'm-a', label: 'raise', tone: 'good', delay: 0.8 }, { edge: 'm-b', label: 'lower', tone: 'bad', delay: 1.0 }],
+      states: { pol: 'good' },
+      takeaway: 'DPO turns preference pairs straight into a loss: chosen up, rejected down, relative to a frozen copy.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'What does DPO remove compared with RLHF?',
+      options: [
+        'The human preference pairs',
+        'The separate reward model and the RL sampling loop',
+        'The pre-trained model',
+      ],
+      answer: 1,
+      why: 'DPO still needs preference pairs, but it turns them directly into a loss on the chat model, with only a frozen reference copy alongside.',
+    },
+    {
+      q: 'With β = 0.1, training moves the chosen answer +2 and the rejected one −3 (log-probability vs the reference). What is the margin?',
+      options: ['0.1', '0.5', '5', '−0.1'],
+      answer: 1,
+      why: '0.1 × (+2) − 0.1 × (−3) = 0.2 + 0.3 = 0.5. The loss −ln σ(margin) falls as the margin grows.',
+    },
+  ],
+  readMore: [
+    { title: 'Direct Preference Optimization', url: 'https://arxiv.org/abs/2305.18290' },
+    { title: 'LLM Training: RLHF and Its Alternatives', url: 'https://magazine.sebastianraschka.com/p/llm-training-rlhf-and-its-alternatives' },
+  ],
+});
