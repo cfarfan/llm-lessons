@@ -324,3 +324,103 @@ window.LESSONS.push({
     { title: 'Practical Deep Learning', url: 'https://course.fast.ai/' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'backpropagation',
+  step: 1,
+  title: 'Backprop: blame flows backward',
+  summary: 'A two-layer toy network outputs 6 instead of 10. One backward pass hands each weight its share of the blame, using only the numbers from the forward pass.',
+  nodes: [
+    { id: 'x', label: 'Input', sub: 'x = 2', kind: 'data', icon: 'list', x: 100, y: 190, w: 140 },
+    { id: 'l1', label: 'Layer 1', sub: 'h = a × x · a = 1.5', kind: 'service', icon: 'layers', x: 330, y: 190, w: 190 },
+    { id: 'l2', label: 'Layer 2', sub: 'y = b × h · b = 2', kind: 'service', icon: 'layers', x: 590, y: 190, w: 190 },
+    { id: 'loss', label: 'Loss', sub: '(6 − 10)² = 16', kind: 'metric', icon: 'gauge', x: 845, y: 190, w: 170 },
+    { id: 'rule', label: 'Chain rule', sub: 'blame in × what the weight touched', kind: 'note', x: 460, y: 440, w: 320, appear: 2 },
+  ],
+  edges: [
+    { id: 'x-1', from: 'x', to: 'l1', label: '2' },
+    { id: '1-2', from: 'l1', to: 'l2', label: '3' },
+    { id: '2-l', from: 'l2', to: 'loss', label: '6' },
+    { id: 'l-2b', from: 'loss', to: 'l2', bend: 70, dashed: true, appear: 1 },
+    { id: '2-1b', from: 'l2', to: 'l1', bend: 70, dashed: true, appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Forward: 2 → 3 → 6',
+      text: [
+        'Two weights, a = 1.5 and b = 2. The input 2 becomes h = 3, then y = 6. The target is 10, so the loss is 16.',
+        'Running the numbers from input to loss is the <b>forward pass</b>. Keep its numbers: the way back needs them.',
+      ],
+      focus: ['x', 'l1', 'l2', 'loss', 'x-1', '1-2', '2-l'],
+      flows: [{ edge: 'x-1', label: '2' }, { edge: '1-2', label: '3', delay: 0.8 }, { edge: '2-l', label: '6', delay: 1.6 }],
+      states: { loss: 'bad' },
+      metrics: [{ label: 'Output', value: '6', tone: 'warn' }, { label: 'Loss', value: '16', tone: 'bad' }],
+    },
+    {
+      title: 'Start at the loss',
+      text: [
+        'How does the loss change if y moves? Its <b>derivative</b> is 2 × (6 − 10) = −8: raise y by a little and the loss falls about 8 times as much.',
+        'That −8 is the blame at the output. It travels back along the arrows.',
+      ],
+      focus: ['loss', 'l2', 'l-2b'],
+      flows: [{ edge: 'l-2b', label: '−8', tone: 'warn' }],
+      callout: { node: 'loss', text: 'dLoss/dy = 2 × (y − 10) = −8', below: true },
+      metrics: [{ label: 'Blame at y', value: '−8', tone: 'warn' }],
+    },
+    {
+      title: 'Layer 2 splits the blame',
+      text: [
+        'Weight b multiplied h = 3, so its blame is −8 × 3 = −24. The blame passed further back to h is −8 × b = −16.',
+        'Multiplying blames link by link is the <b>chain rule</b>.',
+      ],
+      focus: ['l2', 'l1', 'rule', '2-1b'],
+      flows: [{ edge: '2-1b', label: '−16', tone: 'warn' }],
+      subs: { l2: 'b = 2 · blame −8 × 3 = −24' },
+      states: { l2: 'pulse' },
+      metrics: [{ label: 'Blame for b', value: '−24', tone: 'warn' }, { label: 'Blame at h', value: '−16', tone: 'warn' }],
+    },
+    {
+      title: 'Layer 1 gets its share',
+      text: [
+        'Weight a multiplied x = 2, so its blame is −16 × 2 = −32. ReLU passed 3 through unchanged, so it passes the blame unchanged too.',
+        'Sending blame from the loss back to the first layer is <b>backpropagation</b>.',
+      ],
+      focus: ['l1', 'x', 'rule', '2-1b'],
+      subs: { l1: 'a = 1.5 · blame −16 × 2 = −32' },
+      states: { l1: 'pulse' },
+      metrics: [{ label: 'Blame for a', value: '−32', tone: 'warn' }, { label: 'Blame for b', value: '−24', tone: 'warn' }],
+    },
+    {
+      title: 'Every weight steps at once',
+      text: [
+        'With a learning rate of 0.01: a = 1.5 + 0.32 = 1.82 and b = 2 + 0.24 = 2.24. Now y = 2 × 1.82 × 2.24 ≈ 8.15 and the loss ≈ 3.41.',
+        'One <b>backward pass</b> costs about twice a forward pass and gives all 7 billion weights their blame together.',
+      ],
+      focus: ['x', 'l1', 'l2', 'loss', 'x-1', '1-2', '2-l'],
+      flows: [{ edge: 'x-1', label: '2' }, { edge: '1-2', label: '3.64', delay: 0.8 }, { edge: '2-l', label: '8.15', tone: 'good', delay: 1.6 }],
+      labels: { '1-2': '3.64', '2-l': '8.15' },
+      subs: { l1: 'h = a × x · a = 1.82', l2: 'y = b × h · b = 2.24', loss: '(8.15 − 10)² ≈ 3.41' },
+      states: { loss: 'good', l1: 'good', l2: 'good' },
+      metrics: [{ label: 'Loss', value: '16 → 3.41', tone: 'good' }],
+      takeaway: 'Forward to get the loss, backward to blame each weight, then step them all.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'In a chain x → (× a) → h → (× b) → y, which numbers does backprop need to compute the blame for a?',
+      options: ['Only the loss', 'The blame at y, the weight b and the input x', 'Only the weight a itself', 'The blame for b and nothing else'],
+      answer: 1,
+      why: 'The chain rule multiplies link by link: blame at y × b gives the blame at h, and × x gives the blame for a. That is why the forward pass\'s numbers are kept.',
+    },
+    {
+      q: 'Why does a training step cost roughly three forward passes of compute?',
+      options: ['The model runs three times to vote', 'One forward pass, plus a backward pass that costs about two', 'Each layer is computed three times for accuracy', 'The optimizer re-reads the training data three times'],
+      answer: 1,
+      why: 'The backward pass does about twice the forward pass\'s work (blame for both the weights and the inputs of each layer), so a step is about 1 + 2 = 3.',
+    },
+  ],
+  readMore: [
+    { title: 'Deep Learning Crash Course', url: 'https://www.youtube.com/watch?v=VyWAvY2CF9c' },
+    { title: 'The Essence of Linear Algebra', url: 'https://www.youtube.com/watch?v=fNk_zzaMoSs&list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab' },
+  ],
+});
