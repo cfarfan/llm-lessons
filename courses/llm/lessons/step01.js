@@ -111,3 +111,102 @@ window.LESSONS.push({
     { title: 'But what is a Neural Network?', url: 'https://www.youtube.com/watch?v=aircAruvnKk' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'layers-and-activations',
+  step: 1,
+  title: 'Layers stack neurons',
+  summary: 'A 41-parameter network reads short reviews and learns that "not" flips "great" and "bad", something no single layer of plain sums can do.',
+  nodes: [
+    { id: 'in', label: 'Review', sub: 'not=1 · great=1 · bad=0', kind: 'data', icon: 'chat', x: 120, y: 200, w: 180 },
+    { id: 'l1', label: 'Layer 1', sub: '4 neurons', kind: 'service', icon: 'layers', x: 370, y: 200, w: 170 },
+    { id: 'l2', label: 'Layer 2', sub: '4 neurons', kind: 'service', icon: 'layers', x: 610, y: 200, w: 170, appear: 1 },
+    { id: 'out', label: 'Output', sub: '1 neuron', kind: 'metric', icon: 'gauge', x: 845, y: 200, w: 150, appear: 2 },
+    { id: 'rule', label: 'Plain sums only', sub: '×2 then ×3 is just ×6: stacking adds nothing', kind: 'note', x: 480, y: 420, w: 330, appear: 3 },
+  ],
+  edges: [
+    { id: 'i-1', from: 'in', to: 'l1' },
+    { id: '1-2', from: 'l1', to: 'l2', appear: 1 },
+    { id: '2-o', from: 'l2', to: 'out', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Neurons side by side make a layer',
+      text: [
+        'A review is turned into 3 numbers: does it contain "not", "great", "bad"? Four neurons read the same 3 numbers, each with its own weights.',
+        'Side by side they form a <b>layer</b>: 3 numbers in, 4 out. 3 × 4 weights + 4 biases = 16 parameters.',
+      ],
+      focus: ['in', 'l1', 'i-1'],
+      flows: [{ edge: 'i-1', label: '3 numbers' }],
+      subs: { l1: '4 neurons · 16 params' },
+      callout: { node: 'in', text: '"not great"', below: true },
+      metrics: [{ label: 'Layer 1', value: '16 parameters', tone: 'info' }],
+    },
+    {
+      title: 'The next layer reads the last one',
+      text: [
+        'Layer 2 reads layer 1\'s 4 numbers, not the review. Say one layer-1 neuron fires on "great" and another on "not". A layer-2 neuron can fire only when both do: "not great".',
+        'Layers between input and output are <b>hidden layers</b>: features built from features.',
+      ],
+      focus: ['l1', 'l2', '1-2'],
+      flows: [{ edge: '1-2', label: '4 numbers' }],
+      subs: { l2: '4 neurons · 20 params' },
+      callout: { node: 'l2', text: 'fires on "not" AND "great"', below: true },
+      metrics: [{ label: 'Layer 2', value: '4 × 4 + 4 = 20', tone: 'info' }],
+    },
+    {
+      title: 'Input to output in one pass',
+      text: [
+        'One output neuron turns those 4 numbers into a score: 0.1, so "not great" is negative.',
+        'Layers in a row like this make a <b>network</b>. Ours has 16 + 20 + 5 = 41 parameters.',
+      ],
+      focus: ['in', 'l1', 'l2', 'out', 'i-1', '1-2', '2-o'],
+      flows: [{ edge: 'i-1', label: 'not great' }, { edge: '1-2', label: '4 numbers', delay: 0.8 }, { edge: '2-o', label: '0.1', tone: 'bad', delay: 1.6 }],
+      subs: { out: 'score 0.1 · negative' },
+      states: { out: 'bad' },
+      metrics: [{ label: 'Parameters', value: '41', tone: 'info' }, { label: '"not great"', value: '0.1', tone: 'bad' }],
+    },
+    {
+      title: 'Without the bend, layers collapse',
+      text: [
+        'Drop ReLU and every layer is just multiply and add. Multiply by 2, then by 3: that is one multiply by 6. Any stack of such layers equals one layer.',
+        'One <b>linear</b> layer cannot learn "not": "not great" must score low and "not bad" high, and no single weight for "not" does both.',
+      ],
+      focus: ['rule', 'l1', 'l2'],
+      states: { rule: 'bad', l1: 'warn', l2: 'warn' },
+      subs: { out: '"not bad" scored 0.1 too' },
+      metrics: [{ label: 'Layers, no bend', value: '= 1 layer', tone: 'bad' }],
+    },
+    {
+      title: 'With the bend, depth pays off',
+      text: [
+        'Put ReLU after each neuron and every layer can switch features on and off, so stacking builds real rules. "not bad" now scores 0.9.',
+        'Many layers in a row is <b>deep learning</b>. Our 7B model stacks 32 big layers.',
+      ],
+      focus: ['in', 'l1', 'l2', 'out', 'i-1', '1-2', '2-o'],
+      flows: [{ edge: 'i-1', label: 'not bad' }, { edge: '1-2', label: 'ReLU', delay: 0.8 }, { edge: '2-o', label: '0.9', tone: 'good', delay: 1.6 }],
+      subs: { out: '"not bad" 0.9 · positive', rule: 'with ReLU between layers, each one adds new shapes' },
+      states: { l1: 'good', l2: 'good', out: 'good', rule: 'good' },
+      metrics: [{ label: '"not great"', value: '0.1', tone: 'good' }, { label: '"not bad"', value: '0.9', tone: 'good' }],
+      takeaway: 'Layers build features from features, but only with a bend between them.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A teammate stacks 10 layers but forgets every activation function. What do they get?',
+      options: ['A network 10 times as smart as one layer', 'Something no more capable than a single layer', 'A network that cannot be trained at all', 'A network that only outputs 0'],
+      answer: 1,
+      why: 'Multiply-and-add followed by multiply-and-add is still one multiply-and-add. Without a bend between them, the layers collapse into one.',
+    },
+    {
+      q: 'A layer has 10 inputs and 5 neurons. How many parameters does it have?',
+      options: ['15', '50', '55', '60'],
+      answer: 2,
+      why: 'Each of the 5 neurons has 10 weights and 1 bias: 5 × 10 + 5 = 55.',
+    },
+  ],
+  readMore: [
+    { title: 'But what is a Neural Network?', url: 'https://www.youtube.com/watch?v=aircAruvnKk' },
+    { title: 'Practical Deep Learning', url: 'https://course.fast.ai/' },
+  ],
+});
