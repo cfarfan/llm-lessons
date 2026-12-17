@@ -109,8 +109,8 @@ window.LESSONS.push({
   title: 'Spend more at answer time',
   summary: 'The same model gets more thinking tokens or more tries: a hard problem climbs from 20% to 78% right, an easy one stays where it was, and the bill grows.',
   nodes: [
-    { id: 'easy', label: 'Easy question', sub: 'capital of France?', kind: 'user', tag: 'Ana asks', icon: 'question', x: 130, y: 110, w: 200 },
-    { id: 'hard', label: 'Hard question', sub: 'olympiad geometry', kind: 'user', tag: 'Ana asks', icon: 'question', x: 130, y: 430, w: 200 },
+    { id: 'easy', label: 'Easy question', sub: 'capital of France?', kind: 'data', tag: 'Ana asks', icon: 'question', x: 130, y: 110, w: 200 },
+    { id: 'hard', label: 'Hard question', sub: 'olympiad geometry', kind: 'data', tag: 'Ana asks', icon: 'question', x: 130, y: 430, w: 200 },
     { id: 'model', label: 'Same model', sub: 'thinks 0 tokens', kind: 'model', icon: 'brain', x: 420, y: 270, w: 200 },
     { id: 'vote', label: 'Majority vote', sub: 'most common answer', kind: 'service', icon: 'vote', x: 640, y: 460, w: 180, appear: 3 },
     { id: 'eacc', label: 'Easy: right', sub: '95% of the time', kind: 'metric', icon: 'gauge', x: 830, y: 110, w: 190 },
@@ -161,7 +161,7 @@ window.LESSONS.push({
       title: 'Ten times more, smaller gain',
       text: [
         'At 10,000 tokens the hard question reaches 70%. Ten times the tokens bought 25 more points, where the first 1,000 bought 25 too.',
-        'That flattening curve is <b>diminishing returns</b>. At 240 tokens/s, Ana now waits about 42 seconds.',
+        'That flattening curve is <b>diminishing returns</b>. At best 240 tokens/s, Ana now waits at least 42 seconds.',
       ],
       focus: ['model', 'hard', 'hacc', 'h-m', 'm-h'],
       flows: [
@@ -176,7 +176,7 @@ window.LESSONS.push({
       title: 'Or ask 8 times and vote',
       text: [
         'Another way to spend: sample 8 answers and keep the most common one. Wrong answers scatter; right ones tend to agree.',
-        'This <b>majority voting</b> lifts the hard question to 78%, for 8 times the tokens.',
+        'This <b>majority voting</b> lifts the hard question to 78%, with 8 samples of 10,000 tokens each: 8 times the tokens.',
       ],
       focus: ['model', 'vote', 'hacc', 'm-v', 'v-h'],
       flows: [
