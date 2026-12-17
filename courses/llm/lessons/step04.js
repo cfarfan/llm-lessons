@@ -350,3 +350,124 @@ window.LESSONS.push({
     { title: 'Let\'s build GPT: from scratch, in code', url: 'https://www.youtube.com/watch?v=kCc8FmEb1nY' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'positions-rope',
+  step: 4,
+  title: 'Word order: rotating positions',
+  summary: 'Attention on its own cannot tell "dog bites man" from "man bites dog"; RoPE turns each query and key by an angle set by its position, so scores depend on distance.',
+  nodes: [
+    { id: 'sa', label: 'Sentence A', sub: '"dog bites man"', kind: 'data', icon: 'letter', x: 140, y: 120, w: 210, hide: 1 },
+    { id: 'sb', label: 'Sentence B', sub: '"man bites dog"', kind: 'data', icon: 'letter', x: 140, y: 400, w: 210, hide: 1 },
+    { id: 'att', label: 'Attention', sub: 'no positions', kind: 'model', icon: 'eye', x: 480, y: 260, w: 200, hide: 1 },
+    { id: 'same', label: 'Result', sub: 'identical for A and B', kind: 'metric', icon: 'alert', x: 810, y: 260, w: 210, hide: 1 },
+    { id: 'k', label: 'Key', sub: 'position 2', kind: 'data', icon: 'key', x: 120, y: 120, w: 190, appear: 1 },
+    { id: 'q', label: 'Query', sub: 'position 7', kind: 'data', icon: 'search', x: 120, y: 400, w: 190, appear: 1 },
+    { id: 'rope', label: 'RoPE', sub: 'turn: position × 10°', kind: 'service', icon: 'clock', x: 480, y: 260, w: 210, appear: 1 },
+    { id: 'dot', label: 'Dot product', sub: 'the attention score', kind: 'metric', icon: 'sum', x: 825, y: 260, w: 200, appear: 2 },
+  ],
+  edges: [
+    { id: 'a-t', from: 'sa', to: 'att', hide: 1 },
+    { id: 'b-t', from: 'sb', to: 'att', hide: 1 },
+    { id: 't-s', from: 'att', to: 'same', hide: 1 },
+    { id: 'k-r', from: 'k', to: 'rope', label: 'pos 2', appear: 1 },
+    { id: 'q-r', from: 'q', to: 'rope', label: 'pos 7', appear: 1 },
+    { id: 'r-d', from: 'rope', to: 'dot', label: 'compare', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Attention alone ignores order',
+      text: [
+        '"dog bites man" and "man bites dog" contain the same three tokens, so they get the same vectors. Attention only compares vectors, so it gives both sentences the same scores.',
+        'On its own, attention is <b>order-blind</b>: it sees a bag of tokens.',
+      ],
+      focus: ['sa', 'sb', 'att', 'same', 'a-t', 'b-t', 't-s'],
+      flows: [
+        { edge: 'a-t', label: 'dog, bites, man' },
+        { edge: 'b-t', label: 'man, bites, dog', delay: 0.4 },
+        { edge: 't-s', label: 'same', tone: 'bad', delay: 1.4 },
+      ],
+      states: { same: 'bad' },
+      metrics: [{ label: 'Meaning', value: 'opposite', tone: 'warn' }, { label: 'Scores', value: 'identical', tone: 'bad' }],
+    },
+    {
+      title: 'Turn each vector by its position',
+      text: [
+        '<b>RoPE</b> (rotary position embedding) splits each 128-number query and key into 64 pairs and treats each pair as an arrow on a dial.',
+        'It turns the arrow by position × an angle. With a toy 10° per position, the key at position 2 turns 20° and the query at position 7 turns 70°.',
+      ],
+      focus: ['k', 'q', 'rope', 'k-r', 'q-r'],
+      flows: [{ edge: 'k-r', label: 'turn 20°' }, { edge: 'q-r', label: 'turn 70°', delay: 0.4 }],
+      subs: { k: 'position 2: 20°', q: 'position 7: 70°' },
+      metrics: [{ label: 'Pairs per head', value: '64', tone: 'info' }, { label: 'Toy angle', value: '10° / position', tone: 'info' }],
+    },
+    {
+      title: 'Only the gap counts',
+      text: [
+        'The dot product of two arrows depends on the angle between them: 70° − 20° = 50°, which is (7 − 2) × 10°.',
+        'So the score sees the <b>relative position</b>, 5 tokens back, not the absolute one.',
+      ],
+      focus: ['rope', 'dot', 'r-d'],
+      flows: [{ edge: 'r-d', label: '50° apart', tone: 'good' }],
+      subs: { dot: 'set by the 50° gap' },
+      states: { dot: 'good' },
+      callout: { node: 'dot', text: '70° − 20° = 50° = 5 × 10°', below: true },
+    },
+    {
+      title: 'Same distance, same score',
+      text: [
+        'Move both tokens 100 places later, to positions 102 and 107. They turn 1,020° and 1,070°, still 50° apart, so the score is the <b>same</b>.',
+        'A pattern learned as "look 5 back" works anywhere in the 4,096-token context.',
+      ],
+      focus: ['k', 'q', 'rope', 'dot', 'k-r', 'q-r', 'r-d'],
+      flows: [
+        { edge: 'k-r', label: '1,020°', tone: 'info' },
+        { edge: 'q-r', label: '1,070°', tone: 'info', delay: 0.4 },
+        { edge: 'r-d', label: '50° apart', tone: 'good', delay: 1.4 },
+      ],
+      subs: { k: 'pos 102: 1,020°', q: 'pos 107: 1,070°' },
+      labels: { 'k-r': 'pos 102', 'q-r': 'pos 107' },
+      states: { dot: 'good' },
+      metrics: [{ label: 'Gap', value: '5 tokens', tone: 'good' }, { label: 'Score', value: 'unchanged', tone: 'good' }],
+    },
+    {
+      title: '64 dials at 64 speeds',
+      text: [
+        'In the real model each pair turns at its own <b>frequency</b>. The fastest turns about 57° per position and tracks the word next door; the slowest turns only about 27° across all 4,096 positions and tracks far distances.',
+        'RoPE adds no weights; it turns queries and keys, never values.',
+      ],
+      focus: ['rope', 'dot', 'r-d'],
+      subs: { rope: '64 pairs, 64 speeds' },
+      states: { rope: 'good', dot: 'good' },
+      metrics: [{ label: 'Fastest pair', value: '57° / position', tone: 'info' }, { label: 'Slowest pair', value: '27° in 4,096', tone: 'info' }, { label: 'Extra weights', value: '0', tone: 'good' }],
+      takeaway: 'Rotate queries and keys by position, and every score knows how far apart two tokens are.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'With RoPE, a query at position 30 looks at a key at position 25. The same two tokens later sit at 1,030 and 1,025. How do the two attention scores compare?',
+      options: [
+        'The later one is smaller, because the positions are bigger',
+        'They are the same, because only the 5-token gap matters',
+        'The later one is larger, because it has turned further',
+        'RoPE cannot handle positions above 1,024',
+      ],
+      answer: 1,
+      why: 'Both vectors turn by an extra 1,000 × angle, so the angle between them, and the dot product, stays the same.',
+    },
+    {
+      q: 'What does RoPE change inside attention?',
+      options: [
+        'It adds a learned position vector to every token embedding',
+        'It turns the queries and keys by an angle set by their position',
+        'It reorders the tokens before attention',
+      ],
+      answer: 1,
+      why: 'RoPE rotates queries and keys only; the values and the embeddings are untouched, and it has no weights of its own.',
+    },
+  ],
+  readMore: [
+    { title: 'Let\'s build GPT: from scratch, in code', url: 'https://www.youtube.com/watch?v=kCc8FmEb1nY' },
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+  ],
+});
