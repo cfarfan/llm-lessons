@@ -201,3 +201,109 @@ window.LESSONS.push({
     { title: 'LLM Training: RLHF and Its Alternatives', url: 'https://magazine.sebastianraschka.com/p/llm-training-rlhf-and-its-alternatives' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'reasoning-rl-grpo',
+  step: 8,
+  title: 'Teaching reasoning with checkable answers',
+  summary: 'The model tries 17 × 24 eight times; a checker finds 3 right answers, and GRPO rewards the above-average tries, with no reward model at all.',
+  nodes: [
+    { id: 'prob', label: 'Math problem', sub: '17 × 24 = ?', kind: 'data', icon: 'sum', x: 130, y: 265, w: 190 },
+    { id: 'pol', label: 'Model', sub: 'thinks, then answers', kind: 'model', icon: 'brain', x: 450, y: 265, w: 210 },
+    { id: 'group', label: 'Group of 8', sub: '8 attempts', kind: 'data', icon: 'list', x: 815, y: 110, w: 210, appear: 1 },
+    { id: 'check', label: 'Checker', sub: 'answer = 408?', kind: 'tool', icon: 'check', x: 815, y: 420, w: 210, appear: 2 },
+    { id: 'adv', label: 'Advantage', sub: 'vs the group mean', kind: 'metric', icon: 'scale', x: 450, y: 460, w: 210, appear: 3 },
+  ],
+  edges: [
+    { id: 'p-m', from: 'prob', to: 'pol', label: 'prompt' },
+    { id: 'm-g', from: 'pol', to: 'group', label: 'sample ×8', appear: 1 },
+    { id: 'g-c', from: 'group', to: 'check', appear: 2 },
+    { id: 'c-a', from: 'check', to: 'adv', label: 'rewards', appear: 3 },
+    { id: 'a-m', from: 'adv', to: 'pol', label: 'update', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'An answer a program can check',
+      text: [
+        '"What is 17 × 24?" has one right answer, 408, and a program can check it instantly. So can a unit test for code.',
+        'A score that comes from such a check is a <b>verifiable reward</b>: no human rating, no reward model to fool.',
+      ],
+      focus: ['prob', 'pol', 'p-m'],
+      flows: [{ edge: 'p-m', label: '17 × 24' }],
+      metrics: [{ label: 'True answer', value: '408', tone: 'good' }],
+    },
+    {
+      title: 'Sample a group of attempts',
+      text: [
+        'The model answers the same problem 8 times, writing out its reasoning each time. Sampling with some randomness makes the attempts differ.',
+        'These 8 attempts form one <b>group</b>.',
+      ],
+      focus: ['pol', 'group', 'm-g'],
+      flows: [{ edge: 'm-g', label: 'attempt', count: 4 }],
+      metrics: [{ label: 'Attempts', value: '8', tone: 'info' }],
+    },
+    {
+      title: 'Check each one',
+      text: [
+        'The checker compares each final answer with 408. Three attempts get it right and earn a <b>reward</b> of 1; the other five (398, 418, 388, 418, 428) get 0.',
+      ],
+      focus: ['group', 'check', 'g-c'],
+      flows: [
+        { edge: 'g-c', label: '408 ✓', tone: 'good' },
+        { edge: 'g-c', label: '418 ✗', tone: 'bad', delay: 0.6 },
+      ],
+      subs: { group: '3 right · 5 wrong' },
+      states: { check: 'good' },
+      metrics: [{ label: 'Right', value: '3 of 8', tone: 'good' }, { label: 'Wrong', value: '5 of 8', tone: 'bad' }],
+    },
+    {
+      title: 'Compare within the group',
+      text: [
+        'The group\'s mean reward is 3/8 = 0.375. Each attempt\'s <b>advantage</b> is its reward minus that mean, divided by the spread (std 0.484): right ones +1.29, wrong ones −0.77.',
+        'Above average is pushed up, below average down; the pushes cancel out.',
+      ],
+      focus: ['check', 'adv', 'c-a'],
+      flows: [{ edge: 'c-a', label: '1,1,1,0,0,0,0,0' }],
+      callout: { node: 'adv', text: '(1 − 0.375) / 0.484 = +1.29 · (0 − 0.375) / 0.484 = −0.77' },
+      metrics: [{ label: 'Mean', value: '0.375', tone: 'info' }, { label: 'Right', value: '+1.29', tone: 'good' }, { label: 'Wrong', value: '−0.77', tone: 'bad' }],
+    },
+    {
+      title: 'Reinforce what worked',
+      text: [
+        'Every token of the three right attempts, reasoning included, becomes more likely; the wrong ones become less likely. Repeated over thousands of problems, the model learns to reason more carefully.',
+        'This is <b>GRPO</b> (Group Relative Policy Optimization): the group average replaces a learned critic.',
+      ],
+      focus: ['adv', 'pol', 'a-m', 'm-g'],
+      flows: [{ edge: 'a-m', label: '+1.29 / −0.77', tone: 'good' }, { edge: 'm-g', label: 'next try', delay: 1.2 }],
+      states: { pol: 'good' },
+      metrics: [{ label: 'Reward model', value: 'none', tone: 'good' }, { label: 'Critic model', value: 'none', tone: 'good' }],
+      takeaway: 'Try many times, check the answers, and reinforce the tries that beat the group average.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'For one problem, all 8 attempts are correct. What does GRPO learn from this group?',
+      options: [
+        'A lot: every attempt is rewarded',
+        'Nothing: all advantages are 0, because no attempt beats the average',
+        'It makes the answers shorter',
+      ],
+      answer: 1,
+      why: 'Advantage is reward minus the group mean. If all rewards are equal, every advantage is 0; problems that are too easy, or too hard, teach nothing.',
+    },
+    {
+      q: 'Why does GRPO need neither a reward model nor a critic (value) model?',
+      options: [
+        'A checker provides the reward, and the group average provides the baseline',
+        'It copies answers from a bigger model',
+        'It uses human rankings instead',
+      ],
+      answer: 0,
+      why: 'Verifiable answers give the reward directly, and comparing each attempt with its own group replaces a learned estimate of how good an answer should be.',
+    },
+  ],
+  readMore: [
+    { title: 'GRPO', url: 'https://arxiv.org/abs/2402.03300' },
+    { title: 'LLM Training: RLHF and Its Alternatives', url: 'https://magazine.sebastianraschka.com/p/llm-training-rlhf-and-its-alternatives' },
+  ],
+});
