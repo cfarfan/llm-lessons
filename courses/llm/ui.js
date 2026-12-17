@@ -108,3 +108,15 @@ FR_I18N.courseUi["tr"] = {   // Türkçe
   "land.steps.lede": "Sırayla git: her adım bir öncekinin üzerine kurulur. Her ders yaklaşık dört dakika sürer.",
   "land.credit": "Okuma listeleri Maxime Labonne'un {roadmap} kaynağından geliyor (Apache-2.0). Adım girişleri, dersler ve diyagramlar özgündür.",
 };
+
+FR_I18N.courseUi["vi"] = {   // Tiếng Việt
+  "site.title": "{site} · LLM hoạt động như thế nào, qua các bài học sinh động",
+  "brand.sub": "LLM, trực quan hóa",
+  "roadmap.name": "LLM Course",
+  "land.kicker": "LLM hoạt động như thế nào · {n} bài học trực quan",
+  "land.title": "Xem một mô hình ngôn ngữ suy nghĩ, từng token một",
+  "land.lede": "Mạng nơ-ron, token, attention, transformer, pre-training, fine-tuning, RLHF và DPO, suy luận, đánh giá, lượng tử hóa và lý do model sai: xem từng con số di chuyển, từ prompt của bạn đến token tiếp theo. {steps} bước, {n} sơ đồ chuyển động và câu hỏi nhanh sau mỗi bài.",
+  "land.steps.title": "{n} bước, từ một nơ-ron đến mô hình chat",
+  "land.steps.lede": "Học theo thứ tự: mỗi bước xây dựng trên bước trước. Mỗi bài mất khoảng bốn phút.",
+  "land.credit": "Danh sách đọc tham khảo từ {roadmap} của Maxime Labonne (Apache-2.0). Phần mở đầu bước, bài học và sơ đồ là nội dung gốc.",
+};
