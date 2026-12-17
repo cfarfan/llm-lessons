@@ -228,3 +228,116 @@ window.LESSONS.push({
     { title: 'llama.cpp', url: 'https://github.com/ggerganov/llama.cpp' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'speculative-decoding',
+  step: 11,
+  title: 'A small model drafts, the big one checks',
+  summary: 'A tiny draft model guesses 4 tokens of Ana\'s answer; the 7B model checks all 4 in one pass, keeps 3 and fixes the 4th: 4 tokens in 5.4 ms instead of 16.8 ms.',
+  nodes: [
+    { id: 'draft', label: 'Draft model', sub: '0.5B · 0.3 ms per token', kind: 'model', icon: 'zap', x: 140, y: 110, w: 230, appear: 1 },
+    { id: 'big', label: '7B model', sub: '14 GB · 4.2 ms per pass', kind: 'model', icon: 'brain', x: 140, y: 430, w: 230 },
+    { id: 'guess', label: 'Draft guess', sub: 'Paris · . · It · has', kind: 'data', icon: 'edit', x: 530, y: 110, w: 240, appear: 1 },
+    { id: 'check', label: 'Check', sub: 'one pass, 4 positions', kind: 'service', icon: 'check', x: 530, y: 430, w: 240, appear: 2 },
+    { id: 'out', label: 'Ana\'s answer', sub: '…France is', kind: 'data', icon: 'answer', x: 820, y: 270, w: 210 },
+  ],
+  edges: [
+    { id: 'b-o', from: 'big', to: 'out', label: '1 token', hide: 1 },
+    { id: 'd-g', from: 'draft', to: 'guess', appear: 1 },
+    { id: 'g-b', from: 'guess', to: 'big', label: 'all 4 at once', appear: 2 },
+    { id: 'b-c', from: 'big', to: 'check', label: 'compare', appear: 2 },
+    { id: 'c-o', from: 'check', to: 'out', label: 'keep', appear: 3 },
+  ],
+  steps: [
+    {
+      title: 'One slow pass per token',
+      text: [
+        'Ana\'s answer is being written by the 7B model. Each pass reads all 14 GB of weights and yields one token: about 4.2 ms.',
+        'This one-after-another loop is <b>autoregressive decoding</b>. Four tokens take 4 passes: 16.8 ms.',
+      ],
+      focus: ['big', 'out', 'b-o'],
+      flows: [{ edge: 'b-o', label: 'Paris', tone: 'accent', count: 1 }],
+      metrics: [{ label: 'Per token', value: '4.2 ms', tone: 'warn' }, { label: '4 tokens', value: '16.8 ms', tone: 'bad' }],
+    },
+    {
+      title: 'A tiny model guesses ahead',
+      text: [
+        'A <b>draft model</b>, here 0.5B parameters (1 GB), races ahead and guesses the next 4 tokens: " Paris", ".", " It", " has".',
+        'It is far less smart, but it is 14 times smaller: 4 guesses take about 1.2 ms.',
+      ],
+      focus: ['draft', 'guess', 'd-g'],
+      flows: [{ edge: 'd-g', label: 'Paris . It has', tone: 'info' }],
+      states: { draft: 'pulse' },
+      metrics: [{ label: 'Draft time', value: '4 × 0.3 = 1.2 ms', tone: 'good' }],
+    },
+    {
+      title: 'The big model checks all 4 at once',
+      text: [
+        'The 7B model reads the 4 guesses in a single pass and computes, at every position, the token it would have chosen.',
+        'Decoding is memory-bound, so checking 4 positions costs about the same 4.2 ms as making 1. This is <b>verification</b>.',
+      ],
+      focus: ['guess', 'big', 'check', 'g-b', 'b-c'],
+      flows: [
+        { edge: 'g-b', label: '4 tokens' },
+        { edge: 'b-c', label: 'Paris . It is', tone: 'info', delay: 1.2 },
+      ],
+      states: { big: 'pulse' },
+      metrics: [{ label: 'Big passes', value: '1', tone: 'good' }, { label: 'Time', value: '≈ 4.2 ms', tone: 'info' }],
+    },
+    {
+      title: 'Keep what both agree on',
+      text: [
+        'The models agree on " Paris", "." and " It". At the 4th position the 7B model wants " is", not " has".',
+        'Keep the <b>accepted prefix</b> (3 tokens), drop " has" and add the 7B model\'s own " is". That pass gave 4 tokens.',
+      ],
+      focus: ['check', 'out', 'c-o'],
+      flows: [{ edge: 'c-o', label: 'Paris . It is', tone: 'good' }],
+      subs: { check: '✓ ✓ ✓ ✗ → " is"', out: '…France is Paris. It is' },
+      states: { check: 'good', out: 'good' },
+      metrics: [{ label: 'Accepted', value: '3 of 4', tone: 'good' }, { label: 'Tokens gained', value: '4', tone: 'good' }],
+    },
+    {
+      title: 'Same answer, three times faster',
+      text: [
+        '4 tokens took 1.2 + 4.2 = 5.4 ms instead of 16.8 ms, about 3× faster. Every kept token is one the 7B model chose, so the text is the same as without the draft.',
+        'This is <b>speculative decoding</b>. It pays off when the draft guesses well; wrong guesses only waste the draft\'s small cost.',
+      ],
+      focus: ['draft', 'guess', 'big', 'check', 'out', 'd-g', 'g-b', 'b-c', 'c-o'],
+      flows: [
+        { edge: 'd-g', label: 'guess', tone: 'info' },
+        { edge: 'g-b', label: 'check', delay: 0.8 },
+        { edge: 'b-c', label: 'compare', delay: 1.6 },
+        { edge: 'c-o', label: '+4 tokens', tone: 'good', delay: 2.4 },
+      ],
+      states: { out: 'good' },
+      metrics: [{ label: 'Before', value: '16.8 ms', tone: 'bad' }, { label: 'After', value: '5.4 ms', tone: 'good' }, { label: 'Speed-up', value: '≈ 3×', tone: 'good' }],
+      takeaway: 'Guess cheaply, verify in one big pass, keep the agreed prefix.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'The draft model is wrong on the very first token almost every time. What happens?',
+      options: [
+        'The output gets worse, because draft tokens slip through',
+        'Output stays the same, but there is little or no speed-up',
+        'The big model is skipped to save time',
+      ],
+      answer: 1,
+      why: 'Only tokens the big model agrees with are kept, so quality never changes. With few accepted tokens, each big pass still yields about one token, plus the draft\'s cost.',
+    },
+    {
+      q: 'Why can the 7B model check 4 draft tokens for about the price of generating 1?',
+      options: [
+        'It skips half its layers when checking',
+        'A pass is limited by reading the weights, and one read serves all 4 positions',
+        'The draft model does the checking',
+        'Checking uses a smaller copy of the weights',
+      ],
+      answer: 1,
+      why: 'Decode is memory-bound: loading 14 GB dominates. Once loaded, computing 4 positions instead of 1 adds little time.',
+    },
+  ],
+  readMore: [
+    { title: 'Assisted Generation', url: 'https://huggingface.co/blog/assisted-generation' },
+  ],
+});
