@@ -120,3 +120,15 @@ FR_I18N.courseUi["vi"] = {   // Tiếng Việt
   "land.steps.lede": "Học theo thứ tự: mỗi bước xây dựng trên bước trước. Mỗi bài mất khoảng bốn phút.",
   "land.credit": "Danh sách đọc tham khảo từ {roadmap} của Maxime Labonne (Apache-2.0). Phần mở đầu bước, bài học và sơ đồ là nội dung gốc.",
 };
+
+FR_I18N.courseUi["id"] = {   // Bahasa Indonesia
+  "site.title": "{site} · Cara Kerja LLM, dalam Pelajaran Animasi",
+  "brand.sub": "LLM, animasi",
+  "roadmap.name": "LLM Course",
+  "land.kicker": "Cara kerja LLM · {n} pelajaran animasi",
+  "land.title": "Lihat model bahasa berpikir, satu token demi satu token",
+  "land.lede": "Jaringan saraf, token, attention, transformer, pre-training, fine-tuning, RLHF dan DPO, penalaran, evaluasi, kuantisasi, dan mengapa model gagal: lihat setiap angka bergerak, dari prompt-mu hingga token berikutnya. {steps} langkah, {n} diagram bergerak, dan cek singkat setelah setiap pelajaran.",
+  "land.steps.title": "{n} langkah, dari satu neuron ke model chat",
+  "land.steps.lede": "Ikuti urutannya: setiap langkah dibangun di atas langkah sebelumnya. Setiap pelajaran memakan waktu sekitar empat menit.",
+  "land.credit": "Daftar bacaan berasal dari {roadmap} karya Maxime Labonne (Apache-2.0). Pengantar langkah, pelajaran, dan diagram bersifat orisinal.",
+};
