@@ -39,7 +39,7 @@ window.LESSONS.push({
       ],
       focus: ['ana', 'tok', 'a-t'],
       flows: [{ edge: 'a-t', label: 'text' }],
-      callout: { node: 'tok', text: '464 · 3139 · 286 · 4881 · 318', below: true },
+      callout: { node: 'tok', text: 'GPT-2 ids: 464 · 3139 · 286 · 4881 · 318', below: true },
       metrics: [{ label: 'Tokens', value: '5', tone: 'info' }],
     },
     {
@@ -67,7 +67,7 @@ window.LESSONS.push({
       title: 'One score for every token it knows',
       text: [
         'Only the last vector is used. It is turned into one score for each of the 32,000 tokens in the vocabulary, and the scores into <b>probabilities</b> that add up to 1.',
-        'Paris gets 0.92. "the" gets 0.03, "a" 0.02, "located" 0.01.',
+        '" Paris" gets 0.92, " the" 0.03, " a" 0.02, " located" 0.01 (illustrative numbers).',
       ],
       focus: ['layers', 'scores', 'l-s'],
       flows: [{ edge: 'l-s', label: 'last vector' }],
@@ -200,7 +200,7 @@ window.LESSONS.push({
   quiz: [
     {
       q: 'Two companies release 7B models that use the exact same model code. Why can they behave completely differently?',
-      options: ['One of them must have changed the code secretly', 'Their weights differ, because they were trained on different data', 'One file is 14 GB and the other is 7 GB', 'They use different tokenizers, so they are the same model'],
+      options: ['One of them must have changed the code secretly', 'Their weights differ, because they were trained on different data', 'One file is 14 GB and the other is 7 GB', 'They use different tokenizers; the weights do not matter'],
       answer: 1,
       why: 'Behavior lives in the weights. Same architecture with different training data gives different numbers, and so a different model.',
     },
