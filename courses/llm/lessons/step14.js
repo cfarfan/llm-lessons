@@ -7,7 +7,7 @@ window.LESSONS.push({
   nodes: [
     { id: 'int', label: 'Interviewer', sub: 'asks the question', kind: 'human', icon: 'headset', x: 115, y: 370, w: 180 },
     { id: 'data', label: 'Web data', sub: 'crawl and clean', kind: 'data', icon: 'database', x: 115, y: 120, w: 180 },
-    { id: 'pre', label: 'Pre-training', sub: 'next-token loss', kind: 'infra', icon: 'gpu', x: 355, y: 120, w: 180 },
+    { id: 'pre', label: 'Pre-training', sub: 'next-token loss', kind: 'service', icon: 'gpu', x: 355, y: 120, w: 180 },
     { id: 'sft', label: 'Chat SFT', sub: 'chat template', kind: 'service', icon: 'chat', x: 595, y: 120, w: 180 },
     { id: 'pref', label: 'Preferences', sub: 'RLHF or DPO', kind: 'service', icon: 'rank', x: 835, y: 120, w: 180 },
     { id: 'rl', label: 'Reasoning RL', sub: 'check answers', kind: 'service', icon: 'target', x: 835, y: 370, w: 180 },
@@ -92,7 +92,7 @@ window.LESSONS.push({
       flows: [{ edge: 'r-e', label: 'test it' }],
       states: { eval: 'good' },
       callout: { node: 'eval', text: 'Trap: contamination: 90% leaked vs 60% fresh.', below: true },
-      metrics: [{ label: 'Leaked set', value: '90%', tone: 'warn' }, { label: 'Fresh set', value: '60%', tone: 'good' }],
+      metrics: [{ label: 'Leaked set', value: '90%', tone: 'warn' }, { label: 'Fresh set', value: '60%', tone: 'info' }],
     },
     {
       title: '7. Serve it, one token at a time',
