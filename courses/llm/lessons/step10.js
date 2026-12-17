@@ -349,7 +349,7 @@ window.LESSONS.push({
         'Exactly K points each',
       ],
       answer: 1,
-      why: 'With a 300-point gap the favourite was expected to win about 85% of the time, so K × (1 − 0.85) is a small change.',
+      why: 'With a 300-point gap the favorite was expected to win about 85% of the time, so K × (1 − 0.85) is a small change.',
     },
     {
       q: 'Why does the Arena hide model names until after the vote?',

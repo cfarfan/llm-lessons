@@ -26,7 +26,7 @@ window.LESSONS.push({
     {
       title: 'Answer in stages',
       text: [
-        'The interviewer wants the whole story, from raw text to the reply on screen. Don\'t start with attention maths.',
+        'The interviewer wants the whole story, from raw text to the reply on screen. Don\'t start with attention math.',
         'Give a <b>staged answer</b>: name the seven stages first, then walk through each with one number and one trap. It shows you see the whole system.',
       ],
       focus: ['int', 'data', 'pre', 'sft', 'pref', 'rl', 'eval', 'serve'],
@@ -73,7 +73,7 @@ window.LESSONS.push({
     {
       title: '5. Reward reasoning that checks out',
       text: [
-        'For maths and code, sample 8 answers, check which are right, and reward the better-than-average ones (GRPO). That is <b>reasoning RL</b>; models learn to think before answering.',
+        'For math and code, sample 8 answers, check which are right, and reward the better-than-average ones (GRPO). That is <b>reasoning RL</b>; models learn to think before answering.',
         'Trap: thinking costs tokens and time, and easy questions gain nothing.',
       ],
       focus: ['pref', 'rl', 'f-r'],
@@ -98,7 +98,7 @@ window.LESSONS.push({
       title: '7. Serve it, one token at a time',
       text: [
         'Each reply: tokenize, run 32 layers, score 32,000 tokens, pick one, append, repeat. This is <b>inference</b>, and every token reads all the weights.',
-        'Trap: memory, not maths, sets the speed (~4.2 ms per token for 14 GB on one H100); batching, quantization and drafts help.',
+        'Trap: memory, not math, sets the speed (~4.2 ms per token for 14 GB on one H100); batching, quantization and drafts help.',
       ],
       focus: ['eval', 'serve', 'e-v', 'int'],
       flows: [{ edge: 'e-v', label: 'ship', tone: 'good' }],

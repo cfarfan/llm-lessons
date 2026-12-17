@@ -73,7 +73,7 @@ window.LESSONS.push({
     {
       title: 'Why look inside',
       text: [
-        'Reading features shows which ideas are active, for example ones linked to deception or unsafe code, and steering tests whether they cause behaviour.',
+        'Reading features shows which ideas are active, for example ones linked to deception or unsafe code, and steering tests whether they cause behavior.',
         'This field is <b>interpretability</b>. It is young: today\'s dictionaries explain only part of what a model does.',
       ],
       focus: ['act', 'sae', 'feat', 'out', 'a-s', 's-f'],
@@ -96,12 +96,12 @@ window.LESSONS.push({
         'It removes the need for training',
       ],
       answer: 1,
-      why: 'Single neurons are polysemantic. Rewriting the vector as a few dictionary features gives units that each fire for one recognisable concept.',
+      why: 'Single neurons are polysemantic. Rewriting the vector as a few dictionary features gives units that each fire for one recognizable concept.',
     },
     {
       q: 'A team finds a "French language" feature and turns it up. What do they expect?',
       options: [
-        'Nothing: features only describe, they don\'t change behaviour',
+        'Nothing: features only describe, they don\'t change behavior',
         'The model drifts toward writing French or about France',
         'The model forgets English permanently',
       ],
@@ -152,7 +152,7 @@ window.LESSONS.push({
       title: 'Cut the image into squares',
       text: [
         'Slice the photo into squares of 16 × 16 pixels. 224 ÷ 16 = 14, so you get a 14 × 14 grid: 196 squares.',
-        'Each square is a <b>patch</b>: 16 × 16 pixels × 3 colours = 768 numbers. Patches play the role words play in text.',
+        'Each square is a <b>patch</b>: 16 × 16 pixels × 3 colors = 768 numbers. Patches play the role words play in text.',
       ],
       focus: ['photo', 'patches', 'p-pa'],
       flows: [{ edge: 'p-pa', label: '196 patches' }],
@@ -161,7 +161,7 @@ window.LESSONS.push({
     {
       title: 'Turn each patch into a vector',
       text: [
-        'A <b>vision encoder</b>, a transformer for images (ViT), reads all 196 patches and gives each a vector that knows about its neighbours.',
+        'A <b>vision encoder</b>, a transformer for images (ViT), reads all 196 patches and gives each a vector that knows about its neighbors.',
         'It is often trained with CLIP, matching millions of images to their captions, so its vectors already carry meaning like "iron tower".',
       ],
       focus: ['patches', 'enc', 'pa-e'],
