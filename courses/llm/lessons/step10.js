@@ -239,3 +239,131 @@ window.LESSONS.push({
     { title: 'Language Model Evaluation Harness', url: 'https://github.com/EleutherAI/lm-evaluation-harness' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'arena-elo',
+  step: 10,
+  title: 'Arena: people vote, ratings follow',
+  summary: 'Ana compares two anonymous answers and picks the underdog: Model B (1,200) beats Model A (1,250), and both ratings move by 18 points.',
+  nodes: [
+    { id: 'ana', label: 'Ana', sub: 'asks, reads, votes', kind: 'user', icon: 'user', x: 100, y: 270, w: 160 },
+    { id: 'arena', label: 'Arena', sub: 'hides the names', kind: 'service', icon: 'scale', x: 420, y: 270, w: 180 },
+    { id: 'a', label: 'Model A', sub: 'rating 1,250', kind: 'model', icon: 'sparkles', x: 690, y: 100, w: 220 },
+    { id: 'b', label: 'Model B', sub: 'rating 1,200', kind: 'model', icon: 'sparkles', x: 690, y: 440, w: 220 },
+    { id: 'board', label: 'Leaderboard', sub: 'A 1,250 · B 1,200', kind: 'metric', icon: 'rank', x: 840, y: 270, w: 190, appear: 2 },
+  ],
+  edges: [
+    { id: 'n-r', from: 'ana', to: 'arena', both: true },
+    { id: 'r-a', from: 'arena', to: 'a', both: true },
+    { id: 'r-b', from: 'arena', to: 'b', both: true },
+    { id: 'r-d', from: 'arena', to: 'board', label: 'vote', appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Same prompt, two hidden models',
+      text: [
+        'Ana types a prompt into the Arena. It sends it to two models picked at random and hides which is which.',
+        'This <b>blind comparison</b> stops brand names from swaying the vote.',
+      ],
+      focus: ['ana', 'arena', 'a', 'b', 'n-r', 'r-a', 'r-b'],
+      flows: [
+        { edge: 'n-r', label: 'prompt' },
+        { edge: 'r-a', label: 'prompt', delay: 1.0 },
+        { edge: 'r-b', label: 'prompt', delay: 1.0 },
+      ],
+      subs: { a: 'shown as "Assistant 1"', b: 'shown as "Assistant 2"' },
+      metrics: [{ label: 'Names shown', value: 'none', tone: 'info' }],
+    },
+    {
+      title: 'Ana picks the better answer',
+      text: [
+        'Both answers appear side by side. Ana thinks Assistant 2 is better and clicks it.',
+        'One <b>pairwise vote</b> says only "this one beat that one", which is easy for any person to judge.',
+      ],
+      focus: ['ana', 'arena', 'a', 'b', 'n-r', 'r-a', 'r-b'],
+      flows: [
+        { edge: 'r-a', label: 'answer 1', reverse: true },
+        { edge: 'r-b', label: 'answer 2', reverse: true },
+        { edge: 'n-r', label: '2 is better', tone: 'good', delay: 1.4 },
+      ],
+      states: { b: 'good' },
+      callout: { node: 'ana', text: 'Answer 2 is clearer. Vote: 2', below: true },
+    },
+    {
+      title: 'Ratings predicted the opposite',
+      text: [
+        'Unmasked: Assistant 2 was Model B, rated 1,200, against Model A at 1,250. A 50-point gap meant A was expected to win 57% of the time.',
+        'That forecast is the <b>expected score</b>: <code>1 / (1 + 10^(−50/400)) ≈ 0.57</code> for A, 0.43 for B.',
+      ],
+      focus: ['a', 'b', 'board'],
+      subs: { a: 'rating 1,250', b: 'rating 1,200' },
+      states: { a: 'pulse' },
+      metrics: [{ label: 'A expected', value: '57%', tone: 'info' }, { label: 'B expected', value: '43%', tone: 'info' }],
+    },
+    {
+      title: 'The vote moves both ratings',
+      text: [
+        'An <b>Elo rating</b> update moves each model by K × (result − expected). With K = 32: B gains 32 × (1 − 0.43) ≈ 18, A loses the same.',
+        'The board now reads B 1,218, A 1,232. (K = 32 is a common chess choice, used here for illustration.)',
+      ],
+      focus: ['arena', 'board', 'r-d'],
+      flows: [{ edge: 'r-d', label: 'B wins', tone: 'good' }],
+      subs: { board: 'A 1,232 · B 1,218', a: 'rating 1,232', b: 'rating 1,218' },
+      states: { board: 'good', b: 'good', a: 'warn' },
+      metrics: [{ label: 'Model B', value: '+18', tone: 'good' }, { label: 'Model A', value: '−18', tone: 'bad' }],
+    },
+    {
+      title: 'Surprises count more',
+      text: [
+        'Had A won, as expected, it would gain only 32 × (1 − 0.57) ≈ 14. A result the ratings saw coming teaches them little.',
+        'An <b>upset</b>, the lower-rated model winning, moves ratings more. Wins against strong models are worth more than wins against weak ones.',
+      ],
+      focus: ['a', 'b', 'board'],
+      states: { b: 'good', board: 'pulse' },
+      metrics: [{ label: 'Upset (B wins)', value: '±18', tone: 'warn' }, { label: 'Expected (A wins)', value: '±14', tone: 'info' }],
+      takeaway: 'Rating change = K × (actual − expected): surprise drives the update.',
+    },
+    {
+      title: 'Millions of votes, one ranking',
+      text: [
+        'Over millions of votes on real prompts, the ratings settle into a leaderboard that is hard to win by memorizing a test.',
+        'Its weak spot is <b>style bias</b>: voters tend to prefer longer, confident, well-formatted answers, even when a short one is more correct.',
+      ],
+      focus: ['ana', 'arena', 'board', 'n-r', 'r-d'],
+      flows: [
+        { edge: 'n-r', label: 'vote', count: 3 },
+        { edge: 'r-d', label: 'update', tone: 'good', count: 3, delay: 1.0 },
+      ],
+      states: { board: 'good' },
+      metrics: [{ label: 'Prompts', value: 'real users', tone: 'good' }, { label: 'Watch for', value: 'style bias', tone: 'warn' }],
+      takeaway: 'Arena ranks what people prefer, which is close to, but not the same as, what is correct.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A model rated 1,400 beats a model rated 1,100. How much do their ratings move?',
+      options: [
+        'A lot, because the gap is big',
+        'Very little, because the result was expected',
+        'Not at all: only upsets change ratings',
+        'Exactly K points each',
+      ],
+      answer: 1,
+      why: 'With a 300-point gap the favourite was expected to win about 85% of the time, so K × (1 − 0.85) is a small change.',
+    },
+    {
+      q: 'Why does the Arena hide model names until after the vote?',
+      options: [
+        'To save screen space',
+        'So people judge the answers, not the brand',
+        'Because the models have no names',
+      ],
+      answer: 1,
+      why: 'Known names bias votes toward famous models; blind pairs make the vote measure the answer itself.',
+    },
+  ],
+  readMore: [
+    { title: 'Chatbot Arena', url: 'https://lmarena.ai/' },
+    { title: 'LLM evaluation guidebook', url: 'https://huggingface.co/spaces/OpenEvals/evaluation-guidebook' },
+  ],
+});
