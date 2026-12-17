@@ -36,7 +36,7 @@ window.LESSONS.push({
       title: 'Ben picks the better one',
       text: [
         'Ben reads both and marks A as better than B. One prompt with a chosen and a rejected answer is a <b>preference pair</b>.',
-        'Labelers produce tens of thousands of them.',
+        'Labs collect hundreds of thousands to millions of them (Llama 2 used about 1.4 million).',
       ],
       focus: ['a', 'b', 'ben', 'a-n', 'b-n'],
       flows: [{ edge: 'a-n', label: 'A', tone: 'good' }, { edge: 'b-n', label: 'B', tone: 'bad', delay: 0.4 }],
@@ -47,7 +47,7 @@ window.LESSONS.push({
       title: 'A reward model learns to score',
       text: [
         'A <b>reward model</b>, a language model with a single number as output, is trained on the pairs so the chosen answer scores higher than the rejected one.',
-        'After training it gives A 0.8 and B 0.3, and it can score answers Ben never saw.',
+        'After training it gives A 0.8 and B 0.3 (illustrative scores), and it can score answers Ben never saw.',
       ],
       focus: ['ben', 'rm', 'n-r'],
       flows: [{ edge: 'n-r', label: 'pairs', count: 3 }],
@@ -136,7 +136,7 @@ window.LESSONS.push({
     {
       title: 'A frozen copy scores the starting point',
       text: [
-        'Take Ben\'s pair again: A chosen, B rejected. A frozen <b>reference model</b>, the SFT model, gives each full answer a log-probability: A −40, B −38.',
+        'Take Ben\'s pair again: A chosen, B rejected. A frozen <b>reference model</b>, the SFT model, gives each full answer a log-probability: A −40, B −38 (illustrative).',
         'Before DPO, the model even slightly prefers B.',
       ],
       focus: ['pair', 'ref', 'a', 'b', 'p-r', 'r-a', 'r-b'],
@@ -147,7 +147,7 @@ window.LESSONS.push({
     {
       title: 'Push the pair apart',
       text: [
-        'Each training step <b>raises</b> the chosen answer\'s log-probability and lowers the rejected one\'s, both counted relative to the reference.',
+        'Each training step raises the chosen answer\'s log-probability and lowers the rejected one\'s, both counted relative to the reference: the <b>log-ratio</b>.',
         'After training: A −36 (+4 vs reference), B −45 (−7).',
       ],
       focus: ['pol', 'a', 'b', 'm-a', 'm-b'],
@@ -160,7 +160,7 @@ window.LESSONS.push({
       title: 'The loss, with β as the leash',
       text: [
         'DPO multiplies each change by <b>β</b> (here 0.1): A +0.4, B −0.7, a margin of 1.1. The loss is −ln σ(margin): 0.69 at the start (margin 0), ≈ 0.29 now.',
-        'A small β keeps the model close to the reference, the job RLHF\'s KL penalty did.',
+        'β plays the part of RLHF\'s KL penalty: the larger β, the closer the model stays to the reference.',
       ],
       focus: ['pair', 'pol', 'ref', 'a', 'b'],
       callout: { node: 'pair', text: '0.1 × (+4) − 0.1 × (−7) = 1.1 → −ln σ(1.1) ≈ 0.29', below: true },
@@ -206,7 +206,7 @@ window.LESSONS.push({
   id: 'reasoning-rl-grpo',
   step: 8,
   title: 'Teaching reasoning with checkable answers',
-  summary: 'The model tries 17 × 24 eight times; a checker finds 3 right answers, and GRPO rewards the above-average tries, with no reward model at all.',
+  summary: 'The model tries 17 × 24 eight times; a checker finds 3 right answers, and GRPO rewards the above-average tries; the checker replaces a reward model.',
   nodes: [
     { id: 'prob', label: 'Math problem', sub: '17 × 24 = ?', kind: 'data', icon: 'sum', x: 130, y: 265, w: 190 },
     { id: 'pol', label: 'Model', sub: 'thinks, then answers', kind: 'model', icon: 'brain', x: 450, y: 265, w: 210 },
@@ -259,7 +259,7 @@ window.LESSONS.push({
     {
       title: 'Compare within the group',
       text: [
-        'The group\'s mean reward is 3/8 = 0.375. Each attempt\'s <b>advantage</b> is its reward minus that mean, divided by the spread (std 0.484): right ones +1.29, wrong ones −0.77.',
+        'The group\'s mean reward is 3/8 = 0.375. Each attempt\'s <b>advantage</b> is its reward minus that mean, divided by the spread (population std 0.484): right ones +1.29, wrong ones −0.77.',
         'Above average is pushed up, below average down; the pushes cancel out.',
       ],
       focus: ['check', 'adv', 'c-a'],
@@ -292,14 +292,14 @@ window.LESSONS.push({
       why: 'Advantage is reward minus the group mean. If all rewards are equal, every advantage is 0; problems that are too easy, or too hard, teach nothing.',
     },
     {
-      q: 'Why does GRPO need neither a reward model nor a critic (value) model?',
+      q: 'In this setup, why is neither a reward model nor a critic (value) model needed?',
       options: [
         'A checker provides the reward, and the group average provides the baseline',
         'It copies answers from a bigger model',
         'It uses human rankings instead',
       ],
       answer: 0,
-      why: 'Verifiable answers give the reward directly, and comparing each attempt with its own group replaces a learned estimate of how good an answer should be.',
+      why: 'The checker gives the reward directly, and GRPO\'s group average replaces the critic. (GRPO itself can also use a reward model, as in DeepSeekMath.)',
     },
   ],
   readMore: [
