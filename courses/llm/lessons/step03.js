@@ -218,3 +218,96 @@ window.LESSONS.push({
     { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'causal-mask',
+  step: 3,
+  title: 'No peeking at the future',
+  summary: 'One training sentence gives 5 next-token tests at once, but only if each position is blocked from seeing the words after it.',
+  nodes: [
+    { id: 'r1', label: 'The', sub: 'guesses " capital"', kind: 'data', icon: 'token', x: 200, y: 75, w: 240 },
+    { id: 'r2', label: 'capital', sub: 'guesses " of"', kind: 'data', icon: 'token', x: 200, y: 180, w: 240 },
+    { id: 'r3', label: 'of', sub: 'guesses " France"', kind: 'data', icon: 'token', x: 200, y: 285, w: 240 },
+    { id: 'r4', label: 'France', sub: 'guesses " is"', kind: 'data', icon: 'token', x: 200, y: 390, w: 240 },
+    { id: 'r5', label: 'is', sub: 'guesses " Paris"', kind: 'data', icon: 'token', x: 200, y: 490, w: 240 },
+    { id: 'legend', label: 'Columns: The · capital · of · France · is', sub: '■ may look · □ blocked', kind: 'note', x: 700, y: 90, w: 300, appear: 2 },
+    { id: 'rule', label: 'The mask', sub: 'later token\'s score → −∞, so softmax gives it weight 0', kind: 'note', x: 700, y: 330, w: 300, appear: 2 },
+  ],
+  edges: [
+    { id: 'peek', from: 'r2', to: 'r3', label: 'peeks', bend: -90, appear: 1, hide: 2 },
+  ],
+  steps: [
+    {
+      title: 'One sentence, five tests',
+      text: [
+        'Training text: "The capital of France is Paris". Every position is a test: after "The", guess " capital"; after "capital", guess " of"; and so on.',
+        'This is <b>next-token prediction</b>, and one sentence gives 5 tests at once.',
+      ],
+      focus: ['r1', 'r2', 'r3', 'r4', 'r5'],
+      metrics: [{ label: 'Tests from one sentence', value: '5', tone: 'good' }],
+    },
+    {
+      title: 'Without a rule, it cheats',
+      text: [
+        'If "capital" may attend to every token, it can look at the next token " of" and copy it. Training loss drops to almost 0, and the model learns nothing it can use.',
+        'Seeing the answer during training is a <b>leak</b>. When writing text for real, the next word does not exist yet.',
+      ],
+      focus: ['r2', 'r3', 'peek'],
+      flows: [{ edge: 'peek', label: '" of"', tone: 'bad' }],
+      subs: { r1: '■ ■ ■ ■ ■', r2: '■ ■ ■ ■ ■', r3: '■ ■ ■ ■ ■', r4: '■ ■ ■ ■ ■', r5: '■ ■ ■ ■ ■' },
+      states: { r2: 'bad' },
+      metrics: [{ label: 'Training loss', value: '≈ 0', tone: 'bad' }, { label: 'Useful?', value: 'no', tone: 'bad' }],
+    },
+    {
+      title: 'Block every later token',
+      text: [
+        'Before softmax, set the score of every later token to −∞. e^−∞ = 0, so those tokens get weight 0 and their values never arrive.',
+        'This is the <b>causal mask</b>: each position sees itself and earlier positions only.',
+      ],
+      focus: ['r1', 'r2', 'r3', 'r4', 'r5', 'legend', 'rule'],
+      subs: { r1: '■ □ □ □ □', r2: '■ ■ □ □ □', r3: '■ ■ ■ □ □', r4: '■ ■ ■ ■ □', r5: '■ ■ ■ ■ ■' },
+      states: { rule: 'pulse', r2: 'good' },
+      metrics: [{ label: 'Later scores', value: '−∞ → weight 0', tone: 'good' }],
+    },
+    {
+      title: 'A triangle of allowed looks',
+      text: [
+        'Row 1 sees 1 token, row 2 sees 2, up to row 5 sees all 5. That is 1 + 2 + 3 + 4 + 5 = 15 of the 25 cells.',
+        'The allowed cells form a <b>lower triangle</b>; the other 10 are blocked.',
+      ],
+      focus: ['r1', 'r2', 'r3', 'r4', 'r5', 'legend'],
+      states: { r1: 'good', r2: 'good', r3: 'good', r4: 'good', r5: 'good' },
+      metrics: [{ label: 'Allowed', value: '15 of 25', tone: 'good' }, { label: 'Blocked', value: '10', tone: 'info' }],
+    },
+    {
+      title: 'Honest tests, all in one pass',
+      text: [
+        'With the mask, all 5 tests run <b>in parallel</b> in a single pass, and none can cheat. Training matches real use, where only earlier tokens exist.',
+        'At generation the same rule holds: " Paris" is computed from the 5 tokens before it.',
+      ],
+      focus: ['r1', 'r2', 'r3', 'r4', 'r5', 'rule'],
+      subs: { r5: '■ ■ ■ ■ ■ → " Paris"' },
+      states: { r5: 'good', rule: 'good' },
+      metrics: [{ label: 'Tests per pass', value: '5', tone: 'good' }, { label: 'Training loss', value: 'honest', tone: 'good' }],
+      takeaway: 'The causal mask lets one pass train every position without seeing the answer.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'A training sequence has 1,000 tokens. With the causal mask, how many next-token tests does one forward pass give?',
+      options: ['1, only the last token', 'About 1,000, one per position', '1,000,000, one per pair of tokens', '32, one per layer'],
+      answer: 1,
+      why: 'Every position predicts the token after it, and the mask keeps each test honest, so one pass scores about 1,000 predictions.',
+    },
+    {
+      q: 'Someone removes the causal mask from a model\'s training. Training loss falls fast, but generation is gibberish. Why?',
+      options: ['The learning rate became too high', 'Each position could see the token it had to predict, so it learned to copy instead of predict', 'The vocabulary got smaller', 'Softmax stopped adding up to 1'],
+      answer: 1,
+      why: 'Without the mask the answer leaks in through attention. At generation there is no future token to copy, so the learned shortcut fails.',
+    },
+  ],
+  readMore: [
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+    { title: 'Attention? Attention!', url: 'https://lilianweng.github.io/posts/2018-06-24-attention/' },
+  ],
+});
