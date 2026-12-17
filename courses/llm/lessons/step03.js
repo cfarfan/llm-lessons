@@ -108,3 +108,113 @@ window.LESSONS.push({
     { title: 'Visual intro to Transformers', url: 'https://www.youtube.com/watch?v=wjZofJX0v4M' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'attention-weights',
+  step: 3,
+  title: 'Scores become weights',
+  summary: 'Four match scores for "it" go through divide, softmax and a weighted sum, with every number shown so you can check it.',
+  nodes: [
+    { id: 'the', label: 'The', sub: 'key · value', kind: 'data', icon: 'token', x: 150, y: 85, w: 200 },
+    { id: 'animal', label: 'animal', sub: 'key · value', kind: 'data', icon: 'token', x: 150, y: 210, w: 200 },
+    { id: 'street', label: 'street', sub: 'key · value', kind: 'data', icon: 'token', x: 150, y: 335, w: 200 },
+    { id: 'itself', label: 'it', sub: 'key · value', kind: 'data', icon: 'token', x: 150, y: 460, w: 200 },
+    { id: 'out', label: 'New "it"', sub: 'weighted mix of values', kind: 'data', icon: 'merge', x: 800, y: 300, w: 220 },
+    { id: 'rule', label: 'Attention', sub: 'softmax(q·k ÷ √d) × values', kind: 'note', x: 800, y: 110, w: 260, appear: 4 },
+  ],
+  edges: [
+    { id: 't-o', from: 'the', to: 'out', label: '1' },
+    { id: 'a-o', from: 'animal', to: 'out', label: '6' },
+    { id: 's-o', from: 'street', to: 'out', label: '2' },
+    { id: 'i-o', from: 'itself', to: 'out', label: '3' },
+  ],
+  steps: [
+    {
+      title: 'Dot products give raw scores',
+      text: [
+        'The query from "it" is compared with each key by a <b>dot product</b>: multiply the two vectors number by number and add it all up. Similar directions give big numbers.',
+        'Toy scores, with vectors of d = 4 numbers: The 1, animal 6, street 2, it 3.',
+      ],
+      focus: ['the', 'animal', 'street', 'itself', 'out', 't-o', 'a-o', 's-o', 'i-o'],
+      subs: { the: 'score 1', animal: 'score 6', street: 'score 2', itself: 'score 3' },
+      states: { animal: 'pulse' },
+      callout: { node: 'animal', text: 'q · k = q₁k₁ + q₂k₂ + q₃k₃ + q₄k₄ = 6', below: true },
+      metrics: [{ label: 'Head size d', value: '4 (toy)', tone: 'info' }],
+    },
+    {
+      title: 'Divide by √d',
+      text: [
+        'Divide every score by √d = √4 = 2: 0.5, 3, 1, 1.5. With longer vectors dot products grow larger, and huge scores would make the next step all-or-nothing.',
+        'This <b>scaling</b> keeps them tame. In our 7B model d = 128, so it divides by √128 ≈ 11.3.',
+      ],
+      focus: ['the', 'animal', 'street', 'itself', 't-o', 'a-o', 's-o', 'i-o'],
+      labels: { 't-o': '0.5', 'a-o': '3', 's-o': '1', 'i-o': '1.5' },
+      subs: { the: '1 ÷ 2 = 0.5', animal: '6 ÷ 2 = 3', street: '2 ÷ 2 = 1', itself: '3 ÷ 2 = 1.5' },
+      metrics: [{ label: '√d', value: '2', tone: 'info' }, { label: 'Real head: √128', value: '≈ 11.3', tone: 'info' }],
+    },
+    {
+      title: 'Softmax: weights that add up to 1',
+      text: [
+        '<b>Softmax</b> raises e to each score (1.65, 20.09, 2.72, 4.48), then divides each by their total, 28.93.',
+        'Weights: 0.057, 0.694, 0.094, 0.155. All positive, they add up to 1, and the best match gets most of it.',
+      ],
+      focus: ['the', 'animal', 'street', 'itself', 't-o', 'a-o', 's-o', 'i-o'],
+      labels: { 't-o': '0.057', 'a-o': '0.694', 's-o': '0.094', 'i-o': '0.155' },
+      subs: { the: 'e^0.5 = 1.65 → 0.057', animal: 'e^3 = 20.09 → 0.694', street: 'e^1 = 2.72 → 0.094', itself: 'e^1.5 = 4.48 → 0.155' },
+      states: { animal: 'good' },
+      metrics: [{ label: 'Total', value: '28.93', tone: 'info' }, { label: 'Weights sum', value: '1.000', tone: 'good' }],
+    },
+    {
+      title: 'Mix the values by those weights',
+      text: [
+        'Multiply each word\'s value vector by its weight and add them up: a <b>weighted sum</b>.',
+        'The new vector for "it" is 0.694 animal, 0.155 itself, 0.094 street, 0.057 The. Mostly animal, with a little of the rest.',
+      ],
+      focus: ['the', 'animal', 'street', 'itself', 'out', 't-o', 'a-o', 's-o', 'i-o'],
+      flows: [
+        { edge: 'a-o', label: '0.694 × v', tone: 'good', size: 1.4 },
+        { edge: 'i-o', label: '0.155 × v', delay: 0.3 },
+        { edge: 's-o', label: '0.094 × v', delay: 0.5 },
+        { edge: 't-o', label: '0.057 × v', delay: 0.7 },
+      ],
+      subs: { out: '≈ 69% animal' },
+      states: { out: 'good' },
+      metrics: [{ label: 'From "animal"', value: '69%', tone: 'good' }],
+    },
+    {
+      title: 'Every token, all at once',
+      text: [
+        'Every token does the same with every token it may see, all in one go: one big table of scores, one softmax per row, one weighted sum per token.',
+        'Tokens attending to the same text they come from is <b>self-attention</b>. It is just multiply, add and softmax, which GPUs do fast.',
+      ],
+      focus: ['rule', 'out', 'the', 'animal', 'street', 'itself'],
+      flows: [
+        { edge: 't-o', label: 'The' },
+        { edge: 'a-o', label: 'animal', tone: 'good', delay: 0.2 },
+        { edge: 's-o', label: 'street', delay: 0.4 },
+        { edge: 'i-o', label: 'it', delay: 0.6 },
+      ],
+      states: { rule: 'pulse', out: 'good' },
+      metrics: [{ label: 'Steps', value: 'dot · ÷√d · softmax · sum', tone: 'info' }],
+      takeaway: 'Scores → ÷√d → softmax → weights that add to 1 → weighted sum of values.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'Three scaled scores are 2, 2 and 2. What attention weights does softmax give?',
+      options: ['2, 2, 2', '1, 0, 0', 'About 0.33 each', '0.5, 0.25, 0.25'],
+      answer: 2,
+      why: 'Softmax turns equal scores into equal weights, and weights always add up to 1, so each gets 1/3.',
+    },
+    {
+      q: 'Why divide the dot products by √d before softmax?',
+      options: ['To make the weights add up to 1', 'Long vectors give large dot products, which would push softmax to put almost all weight on one token', 'To save memory', 'To hide future tokens'],
+      answer: 1,
+      why: 'Softmax of very large scores is nearly one-hot, and its gradients vanish. Scaling by √d keeps scores in a range where learning works.',
+    },
+  ],
+  readMore: [
+    { title: 'Attention? Attention!', url: 'https://lilianweng.github.io/posts/2018-06-24-attention/' },
+    { title: 'LLM Visualization', url: 'https://bbycroft.net/llm' },
+  ],
+});
