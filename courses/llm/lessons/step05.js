@@ -116,3 +116,111 @@ window.LESSONS.push({
     { title: 'RedPajama v2', url: 'https://www.together.ai/blog/redpajama-data-v2' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'next-token-loss',
+  step: 5,
+  title: 'The only lesson: guess the next token',
+  summary: 'Each next token in "The capital of France is Paris" is a test, scored by −ln of the probability the model gave it: 4.6 at 0.01, 0.08 at 0.92.',
+  nodes: [
+    { id: 'text', label: 'Training text', sub: '"The capital of France is Paris"', kind: 'data', icon: 'file', x: 150, y: 110, w: 250 },
+    { id: 'model', label: '7B model', sub: 'in training', kind: 'model', icon: 'brain', x: 480, y: 290, w: 190 },
+    { id: 'pred', label: 'Its guess after " is"', sub: 'p(" Paris") = ?', kind: 'data', icon: 'chart', x: 815, y: 110, w: 230 },
+    { id: 'loss', label: 'Loss', sub: '−ln p(true token)', kind: 'metric', icon: 'gauge', x: 815, y: 430, w: 210, appear: 1 },
+    { id: 'all', label: 'One text, 5 tests', sub: 'The→capital · capital→of · of→France · France→is · is→Paris', kind: 'note', x: 175, y: 440, w: 300, appear: 4 },
+  ],
+  edges: [
+    { id: 't-m', from: 'text', to: 'model', label: 'reads' },
+    { id: 'm-p', from: 'model', to: 'pred', label: 'guesses' },
+    { id: 'p-l', from: 'pred', to: 'loss', label: 'score', appear: 1 },
+    { id: 'l-m', from: 'loss', to: 'model', label: 'gradient', dashed: true, appear: 2 },
+  ],
+  steps: [
+    {
+      title: 'Hide the next word, then guess',
+      text: [
+        'Pre-training has one task: <b>next-token prediction</b>. The model reads "The capital of France is" and must give a probability to every one of the 32,000 tokens for what comes next.',
+        'The text itself holds the answer: " Paris". No labels needed.',
+      ],
+      focus: ['text', 'model', 'pred', 't-m', 'm-p'],
+      flows: [{ edge: 't-m', label: '5 tokens' }, { edge: 'm-p', label: '32,000 probs', delay: 1.0 }],
+      metrics: [{ label: 'Choices', value: '32,000', tone: 'info' }, { label: 'True answer', value: '" Paris"', tone: 'good' }],
+    },
+    {
+      title: 'Early on: 0.01 for the right answer',
+      text: [
+        'Early in training the model gives " Paris" only 0.01. The <b>loss</b> is −ln of the probability given to the true token: −ln 0.01 ≈ 4.6.',
+        'Little probability on the right answer means a big loss.',
+      ],
+      focus: ['pred', 'loss', 'p-l'],
+      flows: [{ edge: 'p-l', label: 'p = 0.01', tone: 'bad' }],
+      subs: { pred: 'p(" Paris") = 0.01', loss: '−ln 0.01 ≈ 4.6' },
+      states: { loss: 'bad' },
+      metrics: [{ label: 'p(" Paris")', value: '0.01', tone: 'bad' }, { label: 'Loss', value: '4.6', tone: 'bad' }],
+    },
+    {
+      title: 'Nudge every weight',
+      text: [
+        'Backpropagation finds the <b>gradient</b>: how each of the 7 billion weights should move to make " Paris" a little more likely. One small step is taken.',
+        'Every weight moves a tiny bit; no single weight "stores" the answer.',
+      ],
+      focus: ['loss', 'model', 'l-m'],
+      flows: [{ edge: 'l-m', label: 'nudge 7B weights', tone: 'info' }],
+      states: { model: 'pulse' },
+      subs: { model: 'weights nudged' },
+    },
+    {
+      title: 'Later: 0.92, and a small loss',
+      text: [
+        'After many such steps on many texts, the model gives " Paris" 0.92. Now the loss is −ln 0.92 ≈ 0.08.',
+        'The loss only reaches 0 if the model is <b>certain and right</b>, so it keeps pushing toward the true token.',
+      ],
+      focus: ['model', 'pred', 'loss', 'm-p', 'p-l'],
+      flows: [{ edge: 'm-p', label: '" Paris" 0.92', tone: 'good' }, { edge: 'p-l', label: 'p = 0.92', tone: 'good', delay: 1.0 }],
+      subs: { pred: 'p(" Paris") = 0.92', loss: '−ln 0.92 ≈ 0.08', model: 'in training' },
+      states: { loss: 'good', pred: 'good' },
+      metrics: [{ label: 'p(" Paris")', value: '0.92', tone: 'good' }, { label: 'Loss', value: '0.08', tone: 'good' }],
+    },
+    {
+      title: 'Every position is a test',
+      text: [
+        'The same pass scores every position at once: 6 tokens give 5 guesses, each graded the same way. The causal mask keeps each guess from seeing its answer.',
+        'This is <b>self-supervised</b> learning: the text grades itself.',
+      ],
+      focus: ['text', 'model', 'all', 't-m'],
+      flows: [{ edge: 't-m', label: '6 tokens' }],
+      states: { all: 'good' },
+      metrics: [{ label: 'Tests per pass', value: '5', tone: 'good' }],
+    },
+    {
+      title: 'Trillions of tiny tests',
+      text: [
+        'Llama 2\'s 7B model saw 2 trillion tokens, so roughly 2 trillion such tests. The average loss over a batch is the <b>training curve</b> the lab watches go down.',
+      ],
+      focus: ['model', 'loss', 'l-m', 'p-l'],
+      flows: [{ edge: 'p-l', label: 'batch' }, { edge: 'l-m', label: 'update', tone: 'info', delay: 1.2 }],
+      subs: { loss: 'batch average' },
+      states: { model: 'good' },
+      metrics: [{ label: 'Tokens seen', value: '2 trillion', tone: 'info' }, { label: 'Task', value: 'next token', tone: 'good' }],
+      takeaway: 'Pre-training is one question asked trillions of times: what comes next?',
+    },
+  ],
+  quiz: [
+    {
+      q: 'The model gives the true next token a probability of 0.5. What is the loss for that position (natural log)?',
+      options: ['0.5', 'about 0.69', '1.0', 'about 4.6'],
+      answer: 1,
+      why: 'Loss = −ln p(true) = −ln 0.5 ≈ 0.69. It is 0 only at p = 1 and grows fast as p falls (4.6 at 0.01).',
+    },
+    {
+      q: 'A training document has 1,000 tokens. How many next-token guesses does one forward pass grade?',
+      options: ['1', '999', '1,000 × 1,000'],
+      answer: 1,
+      why: 'Every position except the last predicts the token after it, all in parallel thanks to the causal mask.',
+    },
+  ],
+  readMore: [
+    { title: 'OLMo 2', url: 'https://allenai.org/olmo' },
+    { title: 'FineWeb', url: 'https://huggingface.co/spaces/HuggingFaceFW/blogpost-fineweb-v1' },
+  ],
+});
