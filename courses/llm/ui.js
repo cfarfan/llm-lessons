@@ -132,3 +132,15 @@ FR_I18N.courseUi["id"] = {   // Bahasa Indonesia
   "land.steps.lede": "Ikuti urutannya: setiap langkah dibangun di atas langkah sebelumnya. Setiap pelajaran memakan waktu sekitar empat menit.",
   "land.credit": "Daftar bacaan berasal dari {roadmap} karya Maxime Labonne (Apache-2.0). Pengantar langkah, pelajaran, dan diagram bersifat orisinal.",
 };
+
+FR_I18N.courseUi["el"] = {   // Ελληνικά
+  "site.title": "{site} · Πώς λειτουργούν τα LLM, σε κινούμενα μαθήματα",
+  "brand.sub": "LLM, σε κίνηση",
+  "roadmap.name": "LLM Course",
+  "land.kicker": "Πώς λειτουργούν τα LLM · {n} κινούμενα μαθήματα",
+  "land.title": "Δες ένα γλωσσικό μοντέλο να σκέφτεται, ένα token τη φορά",
+  "land.lede": "Νευρωνικά δίκτυα, tokens, attention, ο transformer, pre-training, fine-tuning, RLHF και DPO, reasoning, evaluation, quantization και γιατί τα μοντέλα αποτυγχάνουν: δες κάθε αριθμό να κινείται, από το prompt σου μέχρι το επόμενο token. {steps} βήματα, {n} διαγράμματα που κινούνται και μια γρήγορη ερώτηση μετά από κάθε μάθημα.",
+  "land.steps.title": "{n} βήματα, από έναν νευρώνα σε ένα chat model",
+  "land.steps.lede": "Πήγαινε με τη σειρά: κάθε βήμα χτίζει πάνω στο προηγούμενο. Κάθε μάθημα παίρνει περίπου τέσσερα λεπτά.",
+  "land.credit": "Οι λίστες ανάγνωσης προέρχονται από το {roadmap} του Maxime Labonne (Apache-2.0). Οι εισαγωγές των βημάτων, τα μαθήματα και τα διαγράμματα είναι πρωτότυπα.",
+};
