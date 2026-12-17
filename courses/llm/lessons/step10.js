@@ -116,3 +116,126 @@ window.LESSONS.push({
     { title: 'Open LLM Leaderboard', url: 'https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard' },
   ],
 });
+
+window.LESSONS.push({
+  id: 'perplexity',
+  step: 10,
+  title: 'Perplexity: how surprised the model is',
+  summary: 'A base model reads a held-out text it never trained on: its average loss of 1.386 per token becomes a perplexity of 4, as unsure as picking among 4 equal choices.',
+  nodes: [
+    { id: 'text', label: 'Held-out text', sub: 'never seen in training', kind: 'data', icon: 'file', x: 130, y: 200, w: 210 },
+    { id: 'model', label: 'Model A', sub: 'base model', kind: 'model', icon: 'brain', x: 400, y: 200, w: 170 },
+    { id: 'probs', label: 'p(true next token)', sub: '0.5 · 0.5 · 0.125 · 0.125', kind: 'data', icon: 'scatter', x: 730, y: 90, w: 270 },
+    { id: 'loss', label: 'Average loss', sub: '?', kind: 'metric', icon: 'sum', x: 760, y: 260, w: 210, appear: 1 },
+    { id: 'ppl', label: 'Perplexity', sub: '?', kind: 'metric', icon: 'gauge', x: 760, y: 430, w: 210, appear: 2 },
+    { id: 'modelb', label: 'Model B', sub: 'base model', kind: 'model', icon: 'brain', x: 400, y: 410, w: 170, appear: 4 },
+    { id: 'note', label: 'Not a chat score', sub: 'says nothing on helpfulness', kind: 'note', x: 130, y: 440, w: 200, appear: 5 },
+  ],
+  edges: [
+    { id: 't-m', from: 'text', to: 'model', label: 'read' },
+    { id: 'm-p', from: 'model', to: 'probs', label: 'guesses' },
+    { id: 'p-l', from: 'probs', to: 'loss', label: '−ln, average', appear: 1 },
+    { id: 'l-p', from: 'loss', to: 'ppl', label: 'e^loss', appear: 2 },
+    { id: 't-b', from: 'text', to: 'modelb', label: 'same text', appear: 4 },
+    { id: 'b-p', from: 'modelb', to: 'ppl', label: 'loss 1.792', appear: 4 },
+  ],
+  steps: [
+    {
+      title: 'Score every guess on unseen text',
+      text: [
+        'Give a base model a text it never trained on and check, at each position, what probability it gave the token that really came next.',
+        'Here four positions get 0.5, 0.5, 0.125 and 0.125. A low probability means the model was caught off guard: high <b>surprise</b>.',
+      ],
+      focus: ['text', 'model', 'probs', 't-m', 'm-p'],
+      flows: [
+        { edge: 't-m', label: '4 tokens' },
+        { edge: 'm-p', label: 'p = 0.5, 0.125…', tone: 'info', delay: 1.2 },
+      ],
+      metrics: [{ label: 'Positions', value: '4', tone: 'info' }, { label: 'Lowest p', value: '0.125', tone: 'warn' }],
+    },
+    {
+      title: 'Turn guesses into one loss',
+      text: [
+        'Each position\'s loss is −ln p, as in pre-training: 0.693, 0.693, 2.079 and 2.079. They add up to 5.545.',
+        'Divided by 4 positions, that is an <b>average loss</b> (cross-entropy) of 1.386 per token.',
+      ],
+      focus: ['probs', 'loss', 'p-l'],
+      flows: [{ edge: 'p-l', label: '5.545 / 4', tone: 'info' }],
+      subs: { loss: '1.386 per token' },
+      metrics: [{ label: 'Sum of losses', value: '5.545', tone: 'info' }, { label: 'Average', value: '1.386', tone: 'info' }],
+    },
+    {
+      title: 'Undo the log',
+      text: [
+        'Raise e to the power of the average loss: <code>e^1.386 = 4.0</code>. That number is the <b>perplexity</b>.',
+        'Same information as the loss, on a scale people can picture.',
+      ],
+      focus: ['loss', 'ppl', 'l-p'],
+      flows: [{ edge: 'l-p', label: 'e^1.386', tone: 'good' }],
+      subs: { ppl: '4.0' },
+      states: { ppl: 'good' },
+      metrics: [{ label: 'Average loss', value: '1.386', tone: 'info' }, { label: 'Perplexity', value: '4.0', tone: 'good' }],
+    },
+    {
+      title: 'What "4" means',
+      text: [
+        'Perplexity 4 means the model is, on average, as unsure as if it were choosing among 4 equally likely tokens.',
+        'Think of it as the model\'s <b>branching factor</b>. A perfect model scores 1; a model guessing at random over 32,000 tokens scores 32,000. Lower is better.',
+      ],
+      focus: ['ppl', 'probs'],
+      subs: { ppl: '4.0: like 4 equal choices' },
+      states: { ppl: 'pulse' },
+      metrics: [{ label: 'Perfect', value: '1', tone: 'good' }, { label: 'This model', value: '4.0', tone: 'good' }, { label: 'Random guess', value: '32,000', tone: 'bad' }],
+      takeaway: 'Perplexity = e^(average loss): the number of equal choices the model feels it has.',
+    },
+    {
+      title: 'Compare models on the same text',
+      text: [
+        'Model B reads the same text and averages a loss of 1.792: perplexity <code>e^1.792 = 6.0</code>. Model A predicts this text better.',
+        'The comparison is fair only with the same text and the <b>same tokenizer</b>: a tokenizer with longer tokens has fewer, harder guesses.',
+      ],
+      focus: ['text', 'modelb', 'ppl', 't-b', 'b-p'],
+      flows: [
+        { edge: 't-b', label: 'same 4 tokens' },
+        { edge: 'b-p', label: '6.0', tone: 'warn', delay: 1.2 },
+      ],
+      subs: { ppl: 'A: 4.0 · B: 6.0' },
+      states: { ppl: 'good', modelb: 'warn' },
+      metrics: [{ label: 'Model A', value: '4.0', tone: 'good' }, { label: 'Model B', value: '6.0', tone: 'warn' }],
+    },
+    {
+      title: 'What it cannot tell you',
+      text: [
+        'Perplexity measures how well a model predicts text. It does not measure whether chat answers are helpful, true or safe.',
+        'After alignment, a chat model often has <em>higher</em> perplexity on web text yet is far more useful. Use it for <b>base models</b>; judge chat models with other tests.',
+      ],
+      focus: ['note', 'ppl'],
+      states: { note: 'warn' },
+      metrics: [{ label: 'Good for', value: 'base models', tone: 'good' }, { label: 'Not for', value: 'chat quality', tone: 'bad' }],
+      takeaway: 'Lower perplexity = better next-token prediction, not a better assistant.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'On the same held-out text with the same tokenizer, model X has perplexity 8 and model Y has perplexity 5. What can you say?',
+      options: [
+        'X is better: a higher number means more knowledge',
+        'Y predicts this text better',
+        'Y will be the more helpful chatbot',
+        'Nothing: perplexities are never comparable',
+      ],
+      answer: 1,
+      why: 'Lower perplexity means less surprise at the true next tokens. It says nothing direct about chat helpfulness.',
+    },
+    {
+      q: 'A model\'s average loss on a text is ln 2 ≈ 0.693. What is its perplexity?',
+      options: ['0.693', '2', '1.386', '0.5'],
+      answer: 1,
+      why: 'Perplexity is e to the average loss, and e^(ln 2) = 2: as unsure as a coin flip between two tokens.',
+    },
+  ],
+  readMore: [
+    { title: 'LLM evaluation guidebook', url: 'https://huggingface.co/spaces/OpenEvals/evaluation-guidebook' },
+    { title: 'Language Model Evaluation Harness', url: 'https://github.com/EleutherAI/lm-evaluation-harness' },
+  ],
+});
